@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600" width="400" height="600">
+  <defs>
+    <style>
+      .o{stroke:#141012;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+      .sk{fill:#dc9e72}.skd{fill:#c4855b}
+      .hd{fill:#232022}.hdd{fill:#171516}
+      .pt{fill:#1f1c1e}.ptd{fill:#151314}
+      .hr{fill:#2f2119}.hrd{fill:#1f1510}
+      .f{fill:none;stroke:#0b0a0b;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+      .h1{fill:none;stroke:#5a3e2e;stroke-width:2.2;stroke-linecap:round}
+      .h2{fill:none;stroke:#140d0a;stroke-width:2;stroke-linecap:round}
+    </style>
+  </defs>
+
+  <!-- ===== PANTALÓN CARGO MUY ANCHO ===== -->
+  <path class="o pt" d="M128 300 L199 302 L199 344 L190 534 L116 534 Q112 470 118 400 Q120 340 128 300Z"/>
+  <path class="o pt" d="M201 302 L272 300 Q280 340 282 400 Q288 470 282 546 L204 546 L201 344Z"/>
+  <!-- sombras interiores -->
+  <path class="ptd" d="M199 346 L190 534 L176 534 Q184 450 191 346Z"/>
+  <path class="ptd" d="M201 346 L210 534 L224 534 Q216 450 209 346Z"/>
+  <!-- bragueta y costuras -->
+  <path class="f" d="M199 306 L199 340 M190 306 Q188 326 197 338"/>
+  <!-- bolsillos cargo -->
+  <path class="o pt" d="M115 392 L140 390 L142 452 L117 455 Q113 420 115 392Z"/>
+  <path class="o pt" d="M114 388 L141 386 L141 402 L114 405Z"/>
+  <path class="o pt" d="M285 392 L260 390 L258 452 L283 455 Q287 420 285 392Z"/>
+  <path class="o pt" d="M286 388 L259 386 L259 402 L286 405Z"/>
+  <!-- arrugas -->
+  <path class="f" d="M150 470 Q160 476 168 470 M134 500 Q146 508 160 502 M150 528 Q164 534 176 528 M126 516 Q140 522 152 518"/>
+  <path class="f" d="M250 470 Q240 476 232 470 M266 500 Q254 508 240 502 M250 528 Q236 534 224 528 M274 516 Q260 522 248 518"/>
+  <path class="f" d="M160 360 Q166 400 160 440 M240 360 Q234 400 240 440"/>
+
+  <!-- ===== ZAPATILLAS BLANCAS ===== -->
+  <path class="o" fill="#f4f3f0" d="M96 574 Q92 548 121 536 Q155 528 188 536 Q198 552 195 574Z"/>
+  <path class="o" fill="#dfddd9" d="M93 572 L196 572 L195 586 Q145 590 95 586Z"/>
+  <path d="M104 566 Q150 560 198 566" fill="none" stroke="#c7c5c1" stroke-width="2"/>
+  <path d="M138 544 Q148 540 156 548 M150 540 Q160 536 168 543 M162 538 Q172 535 178 541" fill="none" stroke="#a3a19d" stroke-width="2" stroke-linecap="round"/>
+  <path d="M112 552 Q118 546 126 548" fill="none" stroke="#c7c5c1" stroke-width="2" stroke-linecap="round"/>
+  <path class="o" fill="#f4f3f0" d="M205 574 Q202 552 212 536 Q245 528 279 536 Q308 548 304 574Z"/>
+  <path class="o" fill="#dfddd9" d="M204 572 L307 572 L305 586 Q255 590 205 586Z"/>
+  <path d="M202 566 Q250 560 296 566" fill="none" stroke="#c7c5c1" stroke-width="2"/>
+  <path d="M262 544 Q252 540 244 548 M250 540 Q240 536 232 543 M238 538 Q228 535 222 541" fill="none" stroke="#a3a19d" stroke-width="2" stroke-linecap="round"/>
+  <path d="M288 552 Q282 546 274 548" fill="none" stroke="#c7c5c1" stroke-width="2" stroke-linecap="round"/>
+  <path class="o pt" d="M117 524 Q154 534 191 526 L191 538 Q154 546 117 536Z"/>
+  <path class="o pt" d="M209 526 Q246 534 284 524 L285 536 Q246 546 210 538Z"/>
+
+  <!-- ===== CAMISETA BLANCA bajo la sudadera ===== -->
+  <path class="o" fill="#f1efea" d="M132 292 Q200 302 268 292 L270 310 Q200 318 130 310Z"/>
+
+  <!-- ===== SUDADERA OVERSIZE ===== -->
+  <path class="o hd" d="M166 126 Q138 130 132 150 L136 292 Q200 304 264 292 L268 150 Q262 130 234 126 Q200 146 166 126Z"/>
+  <!-- banda elástica -->
+  <path class="o hd" d="M136 280 Q200 292 264 280 L264 296 Q200 306 136 296Z"/>
+  <!-- bolsillo canguro -->
+  <path class="o hd" d="M156 222 L244 222 L256 272 Q200 280 144 272Z"/>
+  <path class="hdd" d="M156 222 L144 272 L152 272 L162 222Z M244 222 L256 272 L248 272 L238 222Z"/>
+  <path class="f" d="M168 232 Q200 236 232 232"/>
+  <!-- pliegues -->
+  <path class="f" d="M150 180 Q156 200 152 216 M250 180 Q244 200 248 216 M196 150 Q194 168 198 186"/>
+
+  <!-- ===== MANGAS (manos en los bolsillos) ===== -->
+  <path class="o hd" d="M148 132 Q122 134 115 166 Q106 212 112 240 Q120 276 142 304 L164 302 Q150 280 142 252 Q138 224 152 184Z"/>
+  <path class="o hd" d="M252 132 Q278 134 285 166 Q294 212 288 240 Q280 276 258 304 L236 302 Q250 280 258 252 Q262 224 248 184Z"/>
+  <path class="hdd" d="M150 196 Q140 226 144 252 Q152 280 164 302 L156 303 Q142 282 136 252 Q134 224 144 196Z"/>
+  <path class="hdd" d="M250 196 Q260 226 256 252 Q248 280 236 302 L244 303 Q258 282 264 252 Q266 224 256 196Z"/>
+  <!-- arrugas del codo y puño -->
+  <path class="f" d="M118 214 Q128 220 138 216 M120 236 Q130 240 140 236 M132 284 Q144 292 156 286"/>
+  <path class="f" d="M282 214 Q272 220 262 216 M280 236 Q270 240 260 236 M268 284 Q256 292 244 286"/>
+  <!-- ranura del bolsillo del pantalón donde entran las manos -->
+  <path class="f" d="M140 306 Q152 314 166 306 M234 306 Q248 314 260 306"/>
+
+  <!-- ===== CUELLO ===== -->
+  <path class="o sk" d="M188 98 L188 128 Q200 136 212 128 L212 98Z"/>
+  <path class="skd" d="M188 104 Q200 116 212 104 L212 112 Q200 122 188 112Z"/>
+  <!-- cuello de la camiseta -->
+  <path class="o" fill="#f1efea" d="M182 128 Q200 142 218 128 L222 136 Q200 152 178 136Z"/>
+  <!-- capucha recogida alrededor del cuello -->
+  <path class="o hd" d="M160 134 Q160 112 178 110 Q186 110 186 124 Q190 146 200 150 Q210 146 214 124 Q214 110 222 110 Q240 112 240 134 Q238 150 222 156 Q210 162 200 162 Q190 162 178 156 Q162 150 160 134Z"/>
+  <path class="hdd" d="M166 132 Q170 118 180 116 Q182 132 192 150 Q176 148 166 132Z M234 132 Q230 118 220 116 Q218 132 208 150 Q224 148 234 132Z"/>
+  <!-- cordones -->
+  <path d="M193 156 Q192 180 194 204 M207 156 Q208 180 206 204" fill="none" stroke="#0b0a0b" stroke-width="2.6" stroke-linecap="round"/>
+  <rect x="191.5" y="202" width="5" height="9" rx="1.5" fill="#0b0a0b"/>
+  <rect x="203.5" y="202" width="5" height="9" rx="1.5" fill="#0b0a0b"/>
+
+  <!-- ===== PELO: volumen trasero ===== -->
+  <path class="o hr" d="M171 82 Q160 80 159 70 Q147 68 152 58 Q141 52 151 44 Q143 33 157 29 L152 20 Q163 22 168 18 Q168 8 182 12 L184 2 Q192 10 199 8 Q207 0 216 8 L225 3 Q226 12 232 14 Q246 14 246 27 L255 27 Q250 35 250 40 Q261 48 250 56 Q257 66 243 70 Q242 80 229 82Z"/>
+
+  <!-- ===== OREJAS ===== -->
+  <path class="o sk" d="M174 72 Q164 66 165 78 Q167 92 177 90Z"/>
+  <path class="o sk" d="M226 72 Q236 66 235 78 Q233 92 223 90Z"/>
+  <path d="M170 75 Q168 81 172 86 M230 75 Q232 81 228 86" fill="none" stroke="#a96c45" stroke-width="1.8" stroke-linecap="round"/>
+
+  <!-- ===== CARA (mandíbula en V suave) ===== -->
+  <path class="o sk" d="M174 58 Q176 40 200 39 Q224 40 226 58 L225 82 Q222 96 210 104 Q204 108 200 108 Q196 108 190 104 Q178 96 175 82Z"/>
+  <!-- sombra bajo el flequillo -->
+  <path class="skd" d="M176 60 Q200 66 224 60 L224 64 Q200 70 176 64Z" opacity=".6"/>
+
+  <!-- ===== CEJAS gruesas, algo fruncidas ===== -->
+  <path d="M180 67 Q187 64 195 68" stroke="#1d130e" stroke-width="4.2" fill="none" stroke-linecap="round"/>
+  <path d="M205 68 Q213 64 220 67" stroke="#1d130e" stroke-width="4.2" fill="none" stroke-linecap="round"/>
+
+  <!-- ===== OJOS entornados, iris oscuro grande ===== -->
+  <path d="M181 75 Q188 72 195 75 L194 80 Q188 82 182 80Z" fill="#f6f1ea"/>
+  <path d="M205 75 Q212 72 219 75 L218 80 Q212 82 206 80Z" fill="#f6f1ea"/>
+  <ellipse cx="189" cy="77.5" rx="4.3" ry="4.4" fill="#1e140e"/>
+  <ellipse cx="211" cy="77.5" rx="4.3" ry="4.4" fill="#1e140e"/>
+  <circle cx="190.3" cy="76" r=".9" fill="#fff" opacity=".8"/><circle cx="212.3" cy="76" r=".9" fill="#fff" opacity=".8"/>
+  <!-- párpado superior grueso -->
+  <path d="M179.5 75 Q188 70.5 196 74.5" fill="none" stroke="#120d0b" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M204 74.5 Q212 70.5 220.5 75" fill="none" stroke="#120d0b" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M182.5 81 Q188 82.5 193.5 81 M206.5 81 Q212 82.5 217.5 81" fill="none" stroke="#9a5f3e" stroke-width="1.2" stroke-linecap="round"/>
+
+  <!-- ===== NARIZ y BOCA ===== -->
+  <path d="M199 84 Q197 89 198.5 91" fill="none" stroke="#9a5f3e" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M195 98 Q200 97.5 205 98" fill="none" stroke="#3a231c" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- ===== FLEQUILLO rizado que cae sobre la frente ===== -->
+  <path class="o hr" d="M171 66 Q164 54 172 45 Q171 32 186 31 Q195 21 208 29 Q223 25 229 38 Q237 48 229 65 Q227 57 222 56 Q222 63 217 68 Q215 59 210 58 Q209 64 205 67 Q203 59 198 59 Q197 66 194 71 Q192 61 187 60 Q186 65 182 67 Q181 59 177 58 Q176 63 171 66Z"/>
+
+  <!-- mechones -->
+  <path class="h2" d="M158 46 Q164 42 168 48 M156 30 Q164 26 168 32 M178 20 Q184 14 190 20 M206 14 Q214 10 220 16 M232 26 Q240 26 242 34 M244 50 Q250 54 248 60 M160 62 Q158 68 164 72"/>
+  <path class="h1" d="M166 36 Q172 32 176 38 M194 16 Q200 12 206 18 M224 20 Q230 20 232 26 M240 42 Q244 46 242 52 M152 52 Q152 58 156 60"/>
+  <path class="h2" d="M180 40 Q186 36 190 42 Q186 46 182 44 M200 36 Q206 32 212 38 Q208 42 204 40 M218 42 Q224 40 226 46 M186 52 Q190 48 196 54 M206 50 Q212 48 216 54 M178 56 L180 62 M198 54 L198 62 M214 56 L216 62"/>
+  <path class="h1" d="M192 44 Q196 40 200 44 M174 48 Q178 46 180 50 M222 50 Q226 48 228 52"/>
+</svg>
