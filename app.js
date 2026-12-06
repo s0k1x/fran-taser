@@ -117,7 +117,8 @@ requestAnimationFrame(loop);
 setInterval(()=>{if(CHS.base!=='explain'||CHS.tmp)return;const talking=!audio.paused;CHS.gest=rnd(talking?['point','open','up1','point','open','']:['','','point','']);applyBase()},2400);
 audio.addEventListener('play',()=>{playIc.innerHTML=PAUSE});
 audio.addEventListener('pause',()=>{playIc.innerHTML=PLAY});
-audio.addEventListener('ended',()=>{showSent(sents.length-1);words.forEach(w=>w.classList.add('said'));playIc.innerHTML=PLAY});
+audio.addEventListener('ended',()=>{showSent(sents.length-1);words.forEach(w=>w.classList.add('said'));playIc.innerHTML=PLAY;
+  if(cur===0)startReady();else if(cur<N-1)$('#next').classList.add('ready')});
 function speak(id){if(!started)return;audio.src=`assets/${id}.mp3`;audio.playbackRate=speed;audio.play().catch(()=>{})}
 playBtn.onclick=()=>{if(!started){start();return}if(audio.paused){if(audio.ended)audio.currentTime=0;audio.play().catch(()=>{})}else audio.pause()};
 $('#cc').onclick=e=>{ccOn=!ccOn;e.currentTarget.classList.toggle('off',!ccOn);e.currentTarget.setAttribute('aria-pressed',ccOn);cap.classList.toggle('hide',!ccOn)};
@@ -158,7 +159,10 @@ function go(i){
   setCaption(TEXTS[s.dataset.audio]||'');
   hooks[s.id]?.enter?.();
   speak(s.dataset.audio);
-  $('#nextTx').textContent=i===N-1?'Fin':'Siguiente';
+  $('#nextTx').textContent=i===N-1?'Fin':'Siguiente';$('#next').classList.remove('ready');
+  const SN={con:'Parada 1 · Conmutación',cir:'Parada 2 · Circuitos',pro:'Parada 3 · Protecciones',play:'Repaso'};
+  $('#brandT').textContent=i===0?'Conmutación y protecciones':TITLES[i];
+  $('#brandS').textContent=SN[s.dataset.sec]||(i===N-1?'Resumen final':'Unidad 4 · con Chispa');
 }
 $('#prev').onclick=()=>{sfx.click();go(cur-1)};
 $('#next').onclick=()=>{sfx.click();if(!started)start();else go(cur+1)};
@@ -168,8 +172,12 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
   if(e.key==='ArrowRight'||e.key==='PageDown'){e.preventDefault();started?go(cur+1):start()}
   else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();go(cur-1)}
   else if(e.key===' '&&!(e.target.closest&&e.target.closest('button'))){e.preventDefault();playBtn.click()}});
-function start(){if(started)return;started=true;document.body.classList.add('started');document.body.classList.remove('intro');ac();if(location.protocol!=='file:')setupAnalyser();speak('v00');setCaption(TEXTS.v00);setTimeout(()=>unlock('start'),600);quip('¡Vamos allá!')}
-$('#startBtn').onclick=start;
+const sBtn=$('#startBtn');
+function startWait(){sBtn.classList.add('wait');sBtn.classList.remove('ready');$('#startIc').innerHTML='<path d="M8 5.5v13l10.5-6.5z"/>';$('#startTx').textContent='Empezar la clase';$('#startSub').textContent='Escucha a Chispa o pulsa ya para ir al índice'}
+function startReady(){sBtn.classList.remove('wait');sBtn.classList.add('ready');$('#startTx').textContent='Empezar la clase';$('#startSub').textContent='¡Ahora! Pulsa para ver el índice'}
+function start(){if(started)return;started=true;document.body.classList.add('started');document.body.classList.remove('intro');startWait();ac();if(location.protocol!=='file:')setupAnalyser();speak('v00');setCaption(TEXTS.v00);setTimeout(()=>unlock('start'),600);quip('¡Vamos allá!')}
+hooks['s-intro']={enter:()=>{if(started)startWait()}};
+sBtn.onclick=()=>{if(!started)start();else{sfx.click();go(1)}};
 
 /* ================= piezas SVG ================= */
 const bulb=(x,y,id,r=22,on=false)=>`<g class="bulb ${on?'on':''}" id="${id}" transform="translate(${x} ${y})"><circle class="h" r="${r*2}"/><circle class="g" r="${r}"/><path class="f" d="M${-r*.45} ${-r*.1} l${r*.3} ${r*.4} l${r*.3} ${-r*.4} l${r*.3} ${r*.4}" stroke-width="2.5" fill="none"/><rect x="${-r*.5}" y="${r*.9}" width="${r}" height="${r*.55}" rx="3" fill="#5d646c"/></g>`;
