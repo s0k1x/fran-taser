@@ -1,6 +1,6 @@
 # Elementos de conmutación y protecciones · con Chispa
 
-Presentación interactiva de la **Unidad 4** (pulsadores, interruptores, conmutadores, polos y vías, circuitos básicos, fusibles, fusibles térmicos y varistores), pensada para proyectarla en clase. Toda la presentación es una **protoboard**: raíl rojo arriba, raíl azul abajo y un cable que avanza de agujero en agujero para marcar el progreso. La presenta **Chispa**, un chico dibujado en SVG que parpadea, mueve la boca con la voz, gesticula y reacciona a lo que pasa.
+Presentación interactiva de la **Unidad 4** (pulsadores, interruptores, conmutadores, polos y vías, circuitos básicos, fusibles, fusibles térmicos y varistores), pensada para proyectarla en clase. Toda la presentación es una **protoboard**: raíl rojo arriba, raíl azul abajo y un cable que avanza de agujero en agujero para marcar el progreso. La presenta **Chispa**, un chico de pelo rizado con sudadera negra y pantalón cargo (dibujado en SVG a partir del diseño de `diseno/`) que parpadea, mueve la boca con la voz, gesticula y reacciona a lo que pasa.
 
 ## Cómo verla
 Sírvela con cualquier servidor estático (o GitHub Pages) y abre `index.html`. Pulsa el botón rojo para empezar.
