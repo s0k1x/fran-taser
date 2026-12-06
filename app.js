@@ -5,6 +5,13 @@ const stage=$('#stage');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`translate(-50%,-50%) scale(${s})`}
 addEventListener('resize',fit);fit();
+/* sin selección ni zoom */
+['selectstart','dragstart','contextmenu'].forEach(t=>document.addEventListener(t,e=>{if(!e.target.closest('input'))e.preventDefault()}));
+addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0','_'].includes(e.key))e.preventDefault()});
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTouch=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouch<300&&!e.target.closest('button,input,[role=button],.click'))e.preventDefault();lastTouch=n},{passive:false});
 if(matchMedia('(orientation:portrait) and (max-width:820px)').matches)$('#rotate').classList.add('need');
 const rnd=a=>a[Math.random()*a.length|0];
 const INK='#15181c',DK='#2a2e33',GR='#9aa09a';
