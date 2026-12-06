@@ -16,7 +16,7 @@
 @font-face{font-family:'Archivo';font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(assets/fonts/archivo-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 :root{color-scheme:light;
   --board:#eceee9;--rail:#f8f9f6;--panel:#ffffff;--well:#f2f3ef;--line:#dcdfd8;
-  --ink:#15181c;--ink2:#474e56;--ink3:#767d84;
+  --ink:#15181c;--ink2:#474e56;--ink3:#5c636a;
   --red:#e0362c;--blue:#2160d4;--yellow:#f2c200;--green:#14904c;--orange:#ef8400;
   --sec:var(--ink);
   --ease-out:cubic-bezier(.23,1,.32,1);--ease-io:cubic-bezier(.77,0,.175,1);
@@ -103,7 +103,7 @@ body.intro #hud{opacity:0;pointer-events:none}
 .ch .eyes{animation:blink 4.6s infinite;transform-origin:104px 66px}
 @keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.12)}}
 .ch.scared .eyes,.ch.zapped .eyes{transform:scale(1.14);animation:none}
-#quip{position:absolute;left:150px;top:18px;z-index:7;max-width:300px;padding:10px 16px;border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:0 0 0 3px var(--ink),0 14px 24px -14px rgba(0,0,0,.5);font:800 18px/1.2 var(--font);font-stretch:105%;white-space:nowrap;opacity:0;transform:translateY(6px) scale(.96);transform-origin:16px 100%;transition:opacity .18s ease,transform .22s var(--ease-out);pointer-events:none}
+#quip{position:absolute;left:16px;top:6px;z-index:7;max-width:290px;padding:10px 16px;border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:0 0 0 3px var(--ink),0 14px 24px -14px rgba(0,0,0,.5);font:800 18px/1.2 var(--font);font-stretch:105%;white-space:nowrap;opacity:0;transform:translateY(6px) scale(.96);transform-origin:110px 100%;transition:opacity .18s ease,transform .22s var(--ease-out);pointer-events:none}
 #quip.show{opacity:1;transform:none}
 
 /* ---------- diapositivas ---------- */
@@ -126,8 +126,8 @@ h2{font:800 40px/1.05 var(--font);font-stretch:112%;letter-spacing:-.02em;text-w
 .panel p{margin:0;font:400 17px/1.4 var(--font);color:var(--ink2)}
 .tag{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:7px;background:var(--well);font:700 13px var(--font);color:var(--ink2);vertical-align:3px;margin-left:6px}
 .try{display:inline-flex;align-items:center;gap:8px;font:700 15px var(--font);color:var(--ink);margin:2px 0 4px}
-.try::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px rgba(239,132,0,.22);animation:ping 1.6s ease-out infinite}
-@keyframes ping{50%{box-shadow:0 0 0 7px rgba(239,132,0,0)}}
+.try::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px rgba(239,132,0,.22)}
+
 .btn{height:44px;padding:0 16px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1.5px var(--line);font:700 16px var(--font);display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .16s var(--ease-out),background-color .15s ease;white-space:nowrap}
 .btn:active{transform:scale(.97)}
 .btn.main{background:var(--ink);color:#fff;box-shadow:none}
@@ -215,7 +215,7 @@ body.started #startBtn{display:none}
 .thermo i{position:absolute;left:6px;right:6px;bottom:6px;border-radius:12px;background:linear-gradient(to top,var(--orange),var(--red));transition:height .25s linear}
 .examples{display:flex;gap:6px;flex-wrap:wrap}
 .ex{height:34px;padding:0 12px;border-radius:9px;background:var(--well);box-shadow:inset 0 0 0 1.5px var(--line);font:700 14px var(--font)}
-.ex.hid{color:var(--ink3);background:repeating-linear-gradient(45deg,#eceee9 0 6px,#f6f7f4 6px 12px)}
+.ex.hid{color:var(--ink3);background:transparent;box-shadow:inset 0 0 0 1.5px #b9beb6;border:0}
 
 /* polímetro */
 .comp{padding:10px;border-radius:14px;background:var(--panel);box-shadow:var(--sh);display:flex;flex-direction:column;align-items:center;gap:4px;min-width:124px;transition:transform .2s var(--ease-out),box-shadow .2s ease}
@@ -538,7 +538,7 @@ body.started #startBtn{display:none}
           <div class="toast" id="temToast"></div>
           <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
             <div class="thermo"><i id="temFill"></i></div>
-            <b id="temVal" style="font:800 22px var(--font);font-variant-numeric:tabular-nums">20 °C</b>
+            <b id="temVal" style="white-space:nowrap;font:800 22px var(--font);font-variant-numeric:tabular-nums">20 °C</b>
           </div>
           <svg viewBox="0 0 380 250" width="100%" height="250" id="temSvg"></svg>
         </div>

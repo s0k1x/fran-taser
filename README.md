@@ -1,17 +1,21 @@
 # Elementos de conmutación y protecciones · con Chispa
 
-Presentación interactiva de la **Unidad 4** (pulsadores, interruptores, conmutadores, polos y vías, circuitos básicos, fusibles, fusibles térmicos y varistores). La presenta **Chispa**, un chico dibujado en SVG que se anima: parpadea, mueve la boca con la voz, gesticula, celebra los aciertos y se electrocuta con los fallos (y si le tocas…).
+Presentación interactiva de la **Unidad 4** (pulsadores, interruptores, conmutadores, polos y vías, circuitos básicos, fusibles, fusibles térmicos y varistores), pensada para proyectarla en clase. Toda la presentación es una **protoboard**: raíl rojo arriba, raíl azul abajo y un cable que avanza de agujero en agujero para marcar el progreso. La presenta **Chispa**, un chico dibujado en SVG que parpadea, mueve la boca con la voz, gesticula y reacciona a lo que pasa.
 
 ## Cómo verla
-Abre `index.html` en el navegador (o publícalo con GitHub Pages) y pulsa **▶ Empezar**.
+Sírvela con cualquier servidor estático (o GitHub Pages) y abre `index.html`. Pulsa el botón rojo para empezar.
 
-- **◀ / ▶** o flechas del teclado: cambiar de diapositiva · **Espacio**: pausar la voz
-- **CC**: subtítulos · **1×**: velocidad de la voz · **🔔**: efectos de sonido · **⛶**: pantalla completa
-- **⚡ pts / 🏅 logros** (arriba a la derecha): puntos acumulados y lista de logros
+- Flechas del teclado o los botones de abajo: cambiar de diapositiva · **Espacio**: pausar la voz
+- Toca los agujeros del cable de arriba para saltar a cualquier diapositiva
+- **CC**: subtítulos · **1×**: velocidad de la voz · altavoz: efectos de sonido · pantalla completa
+- Arriba a la derecha: puntos acumulados y lista de logros
 
 ## Qué hay dentro
-- 16 diapositivas con simuladores: pulsador vs. interruptor, final de carrera, polos y vías (SPST…DP3T), corriente de corte, SP3T, lámpara conmutada, motores con inversión de giro, fusible, fusible térmico, varistor y polímetro.
-- Minijuego **«¡Defiende el equipo!»**: elige fusible, fusible térmico o varistor (teclas 1, 2, 3) antes de que el problema llegue al equipo.
-- Test final con las 12 preguntas de «Evalúo mis conocimientos», con tiempo, bonus por velocidad y rachas x2.
+- 16 diapositivas con simuladores: pulsador o interruptor, final de carrera, tipos de interruptor, polos y vías (SPST…DP3T), corriente de corte, SPST/SPDT/SP3T con mando, lámpara conmutada, motores con inversión de giro, fusible con recambio, fusible térmico, varistor y polímetro.
+- Minijuego **«Salva el aparato»**: un aparato tiene un problema y muestra un dibujo (chispa, enchufe, llama o rayo). Pulsa la protección con el mismo dibujo (teclas 1, 2, 3). Tres rondas de práctica guiada y después cada vez más rápido, con combos y niveles.
+- Test final con las 12 preguntas de «Evalúo mis conocimientos», con tiempo, bonus por velocidad y rachas ×2.
 - Puntos, 15 logros y rango final.
-- `assets/`: narraciones con voz masculina generadas con Higgsfield e imágenes de fondo. `guion.json`: texto de la narración.
+
+## Archivos
+- `index.html`: estructura y estilos · `app.js`: lógica · `guion.js` / `guion.json`: texto de la narración
+- `assets/v00–v15.mp3`: narraciones con voz masculina (Higgsfield) · `assets/fonts/`: Archivo, autoalojada
