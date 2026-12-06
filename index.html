@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elementos de conmutación y protecciones · con Volta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800;900&family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#14161c;--panel:#1b1d24;--card:#22252e;--line:#343845;--ink:#f3f1ea;--mute:#a3a7b3;
+  --y:#f2d43a;--y2:#ffe98a;--red:#ff5a4f;--green:#46d483;--blue:#4c8dff;--orange:#ffa53d;
+  --display:'Unbounded','Arial Black',Arial,sans-serif;--body:'Figtree','Segoe UI',Helvetica,Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:#07080b;overflow:hidden;font-family:var(--body);color:var(--ink);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--y);outline-offset:3px}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center;overflow:hidden;background:var(--bg);
+  background-image:radial-gradient(1200px 500px at 70% -10%,rgba(242,212,58,.07),transparent 60%);}
+
+/* ---------- presentadora ---------- */
+#presenter{position:absolute;left:-10px;bottom:0;width:340px;height:610px;z-index:5;transition:transform .6s cubic-bezier(.3,1.3,.5,1),opacity .4s;pointer-events:none}
+#presenter.hide{transform:translateX(-360px);opacity:0}
+#presenter .glow{position:absolute;left:50%;top:150px;width:300px;height:300px;margin-left:-150px;border-radius:50%;
+  background:radial-gradient(circle,rgba(242,212,58,.28),transparent 65%);opacity:.35;transition:opacity .08s,transform .08s}
+#presenter img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 82%,transparent 100%),linear-gradient(to bottom,#000 80%,transparent);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent 0,#000 12%,#000 82%,transparent 100%);
+  transform-origin:50% 100%;transition:opacity .35s}
+#presenter.talk img{animation:talk 2.6s ease-in-out infinite}
+@keyframes talk{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-4px) rotate(-.6deg)}50%{transform:translateY(-1px) rotate(.4deg)}75%{transform:translateY(-5px) rotate(.2deg)}}
+#presenter .tag{position:absolute;left:46px;bottom:96px;padding:6px 14px;border-radius:999px;background:var(--y);color:#1a1a1a;font:800 15px var(--display);letter-spacing:.02em;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+
+/* ---------- subtítulos ---------- */
+#caption{position:absolute;left:330px;right:28px;bottom:76px;min-height:58px;z-index:6;padding:12px 18px 12px 22px;border-radius:16px;
+  background:rgba(27,29,36,.94);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 18px/1.35 var(--body);color:var(--mute);transition:opacity .3s}
+#caption::before{content:"";position:absolute;left:-9px;top:22px;width:16px;height:16px;background:rgba(27,29,36,.94);border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+#caption .said{color:var(--ink)}
+#caption.off{opacity:0;pointer-events:none}
+body.intro #caption{left:600px}
+body.intro #caption::before{display:none}
+
+/* ---------- barra ---------- */
+#bar{position:absolute;left:0;right:0;bottom:0;height:62px;z-index:7;display:flex;align-items:center;gap:10px;padding:0 22px;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.cbtn{height:40px;min-width:40px;padding:0 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font:700 15px var(--body);display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .15s,transform .1s}
+.cbtn:hover{background:#2c303b}.cbtn:active{transform:scale(.95)}
+.cbtn.main{background:var(--y);color:#1a1a1a;border-color:var(--y)}
+.cbtn.on{border-color:var(--y);color:var(--y)}
+#dots{flex:1;display:flex;gap:6px;justify-content:center;align-items:center}
+#dots button{width:10px;height:10px;border-radius:50%;background:#3a3e4a;padding:0;transition:all .25s}
+#dots button.seen{background:#6b6f7c}
+#dots button.cur{width:30px;border-radius:6px;background:var(--y)}
+#counter{font:700 14px var(--body);color:var(--mute);min-width:52px;text-align:right}
+
+/* ---------- diapositivas ---------- */
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}
+.slide.on{opacity:1;visibility:visible}
+.content{position:absolute;left:330px;right:28px;top:26px;bottom:150px;display:flex;flex-direction:column}
+.kicker{font:800 13px var(--display);letter-spacing:.14em;color:var(--y);text-transform:uppercase}
+h2{margin:6px 0 4px;font:800 34px/1.1 var(--display);letter-spacing:-.01em}
+.sub{margin:0 0 12px;font:600 17px/1.35 var(--body);color:var(--mute)}
+.sub b,.txt b{color:var(--ink)}
+.row{display:flex;gap:16px;flex:1;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;position:relative}
+.card h3{margin:0 0 6px;font:800 17px var(--display)}
+.card p{margin:0;font:500 15px/1.35 var(--body);color:var(--mute)}
+.hint{display:inline-flex;align-items:center;gap:6px;font:700 13px var(--body);color:var(--y);background:rgba(242,212,58,.1);border:1px dashed rgba(242,212,58,.5);padding:4px 10px;border-radius:999px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font:800 12px var(--body);background:#2d313c;color:var(--ink)}
+.tabs{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tab{padding:8px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font:700 14px var(--body)}
+.tab.on{background:var(--y);color:#1a1a1a;border-color:var(--y)}
+.big{font:900 46px var(--display)}
+svg{display:block;overflow:visible}
+svg text{font-family:var(--body);font-weight:700;fill:var(--mute)}
+.w{fill:none;stroke:#5b606e;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s}
+.w.on{stroke:var(--y);stroke-dasharray:10 8;animation:flow .5s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.bulb .g{fill:#2a2d36;stroke:#6b6f7c;stroke-width:3;transition:fill .2s}
+.bulb .h{fill:var(--y);opacity:0;transition:opacity .2s}
+.bulb.on .g{fill:#fff3b0;stroke:var(--y)}
+.bulb.on .h{opacity:.35}
+.click{cursor:pointer}
+.click:hover{filter:brightness(1.25)}
+.shake{animation:shk .35s}
+@keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.flash{animation:fl .6s}
+@keyframes fl{0%{filter:brightness(3)}100%{filter:none}}
+.toast{position:absolute;left:50%;top:14px;transform:translate(-50%,-30px);opacity:0;padding:8px 16px;border-radius:12px;font:800 15px var(--body);background:var(--red);color:#fff;transition:all .3s;z-index:3;white-space:nowrap}
+.toast.ok{background:var(--green);color:#0b2a17}
+.toast.show{transform:translate(-50%,0);opacity:1}
+
+/* intro */
+#s-intro{background:#1b1d24 url(assets/volta.jpg) center/cover no-repeat}
+#s-intro .bgz{position:absolute;inset:0;background:inherit;animation:kb 18s ease-out both}
+@keyframes kb{from{transform:scale(1.08) translateX(20px)}to{transform:scale(1)}}
+#s-intro .ttl{position:absolute;left:640px;right:40px;top:120px}
+#s-intro .unit{display:inline-flex;align-items:center;gap:10px;font:900 18px var(--display);color:#1a1a1a;background:var(--y);padding:8px 16px;border-radius:12px}
+#s-intro h1{margin:18px 0 10px;font:900 56px/1.02 var(--display);letter-spacing:-.02em;text-shadow:0 6px 30px rgba(0,0,0,.5)}
+#s-intro h1 em{font-style:normal;color:var(--y)}
+#s-intro p{font:600 19px/1.4 var(--body);color:#d6d4cc;margin:0 0 26px;max-width:520px}
+#startBtn{padding:16px 34px;border-radius:999px;background:var(--y);color:#1a1a1a;font:900 22px var(--display);box-shadow:0 8px 0 #9c8516,0 20px 40px rgba(0,0,0,.4);animation:pulse 1.4s ease-in-out infinite}
+#startBtn:active{transform:translateY(6px);box-shadow:0 2px 0 #9c8516}
+@keyframes pulse{50%{transform:scale(1.05)}}
+body.started #startBtn{display:none}
+
+/* índice */
+#s-indice .bgimg,#s-sobrecorriente .bgimg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.28;-webkit-mask-image:linear-gradient(to left,#000 30%,transparent 90%)}
+.idx{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:10px}
+.idx button{text-align:left;padding:18px;border-radius:20px;background:rgba(34,37,46,.92);border:1px solid var(--line);transition:transform .2s,border-color .2s;min-height:250px;display:flex;flex-direction:column;gap:8px}
+.idx button:hover{transform:translateY(-6px);border-color:var(--y)}
+.idx .n{font:900 54px var(--display);color:var(--y);line-height:1}
+.idx h3{margin:0;font:800 20px var(--display)}
+.idx ul{margin:4px 0 0;padding-left:18px;color:var(--mute);font:600 15px/1.5 var(--body)}
+.idx .go{margin-top:auto;font:800 13px var(--body);color:var(--y)}
+
+/* colores pulsadores */
+.chips{display:flex;gap:10px;margin-top:10px}
+.chip{flex:1;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font:700 14px var(--body)}
+.chip i{width:34px;height:34px;border-radius:50%;flex:none;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25);transition:transform .1s}
+.chip:active i{transform:scale(.88)}
+.chip.lit{border-color:currentColor}
+
+/* tipos */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;cursor:pointer}
+.sw svg{height:70px}
+.sw b{font:800 14px var(--body)}
+
+/* polos */
+.cfg{display:flex;gap:8px;flex-wrap:wrap}
+.cfg button{padding:8px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font:800 15px var(--display)}
+.cfg button.on{background:var(--y);color:#1a1a1a;border-color:var(--y)}
+.decode{display:flex;gap:6px;align-items:center;font:900 44px var(--display);margin:6px 0}
+.decode span{padding:2px 8px;border-radius:10px}
+.decode .p{background:rgba(76,141,255,.2);color:#8db6ff}
+.decode .t{background:rgba(70,212,131,.18);color:#7ef0ae}
+
+/* medidor */
+.meter{height:18px;border-radius:9px;background:#2a2d36;overflow:hidden;position:relative}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--green),var(--y),var(--red));transition:width .3s}
+.meter .lim{position:absolute;top:-4px;bottom:-4px;width:3px;background:#fff}
+.smoke{position:absolute;width:24px;height:24px;border-radius:50%;background:rgba(180,180,180,.6);filter:blur(4px);animation:smk 1.4s ease-out infinite;pointer-events:none}
+@keyframes smk{from{transform:translateY(0) scale(.6);opacity:.9}to{transform:translateY(-70px) scale(2.2);opacity:0}}
+
+/* motor */
+.rotor{transform-box:fill-box;transform-origin:center}
+.rotor.cw{animation:spin .6s linear infinite}
+.rotor.ccw{animation:spin .6s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* termómetro */
+.thermo{width:36px;height:230px;border-radius:18px;background:#2a2d36;position:relative;border:2px solid var(--line)}
+.thermo i{position:absolute;left:6px;right:6px;bottom:6px;border-radius:12px;background:linear-gradient(to top,var(--orange),var(--red));transition:height .25s}
+.examples{display:flex;gap:8px;flex-wrap:wrap}
+.ex{padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font:700 14px var(--body)}
+.ex.hid{color:transparent;background:repeating-linear-gradient(45deg,#262932,#262932 6px,#2c2f39 6px,#2c2f39 12px);cursor:pointer}
+.ex.hid::after{content:"?";color:var(--y)}
+
+/* polímetro */
+.comp{padding:10px;border-radius:14px;background:var(--card);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;transition:all .2s;min-width:118px}
+.comp:hover{border-color:#6b6f7c}
+.comp.sel{border-color:var(--y);transform:translateY(-4px)}
+.comp.done-ok{border-color:var(--green)}
+.comp.done-bad{border-color:var(--red)}
+.comp b{font:800 14px var(--body)}
+.comp small{font:700 12px var(--body);color:var(--mute)}
+.lcd{font:900 52px 'Courier New',monospace;fill:#1e2a10}
+.verdict{display:flex;gap:10px}
+.verdict button{flex:1;padding:12px;border-radius:14px;font:800 16px var(--body);border:2px solid var(--line);background:var(--card)}
+.verdict button:disabled{opacity:.35;cursor:default}
+
+/* quiz */
+.q{font:800 24px/1.25 var(--display);margin:4px 0 14px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{text-align:left;padding:14px 16px;border-radius:14px;background:var(--card);border:2px solid var(--line);font:700 17px/1.3 var(--body);transition:all .15s;display:flex;gap:10px;align-items:flex-start}
+.opt:hover:not(:disabled){border-color:#6b6f7c;transform:translateY(-2px)}
+.opt .l{flex:none;width:28px;height:28px;border-radius:8px;background:#2f333e;display:grid;place-items:center;font:900 14px var(--display)}
+.opt.ok{border-color:var(--green);background:rgba(70,212,131,.13)}
+.opt.ok .l{background:var(--green);color:#0b2a17}
+.opt.bad{border-color:var(--red);background:rgba(255,90,79,.12)}
+.opt.bad .l{background:var(--red)}
+.opt:disabled{cursor:default}
+.qbar{display:flex;gap:5px;margin-bottom:8px}
+.qbar i{flex:1;height:7px;border-radius:4px;background:#2f333e}
+.qbar i.ok{background:var(--green)}.qbar i.bad{background:var(--red)}.qbar i.cur{background:var(--y)}
+.expl{margin-top:12px;padding:10px 14px;border-radius:12px;background:#1c2a22;border:1px solid #2c5a3f;font:600 15px/1.35 var(--body);display:none}
+.expl.bad{background:#2c1d1d;border-color:#6a3030}
+.expl.show{display:block}
+.score{font:900 80px var(--display);color:var(--y);line-height:1}
+
+/* final */
+.map{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.map .card ul{margin:6px 0 0;padding-left:18px;font:600 15px/1.5 var(--body);color:var(--mute)}
+#confetti{position:absolute;inset:0;pointer-events:none;z-index:20}
+
+/* aviso rotar */
+#rotate{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#07080b;text-align:center;padding:30px;font:700 20px var(--body)}
+@media (orientation:portrait) and (max-width:820px){#rotate.need{display:flex}}
+</style>
+</head>
+<body class="intro">
+<div id="stage">
+
+  <!-- 0 · PORTADA -->
+  <section class="slide on" id="s-intro" data-audio="v00" data-pose="none">
+    <div class="bgz"></div>
+    <div class="ttl">
+      <span class="unit">⚡ UNIDAD 4</span>
+      <h1>Elementos de <em>conmutación</em> y protecciones</h1>
+      <p>Una presentación interactiva con Volta: pulsadores, interruptores, conmutadores, fusibles, termofusibles y varistores.</p>
+      <button id="startBtn">▶ Empezar</button>
+    </div>
+  </section>
+
+  <!-- 1 · ÍNDICE -->
+  <section class="slide" id="s-indice" data-audio="v01" data-pose="explica">
+    <div class="bgimg" style="background-image:url(assets/sec_conmutacion.jpg)"></div>
+    <div class="content">
+      <div class="kicker">Vamos a aprender</div>
+      <h2>Nuestro mapa de hoy</h2>
+      <p class="sub">Toca una tarjeta para saltar directamente a esa parte.</p>
+      <div class="idx">
+        <button data-go="s-pulsadores"><span class="n">1</span><h3>Elementos de conmutación</h3><ul><li>Modo de accionamiento</li><li>Polos y vías</li><li>Características eléctricas</li></ul><span class="go">Ir →</span></button>
+        <button data-go="s-circuitos"><span class="n">2</span><h3>Circuitos básicos</h3><ul><li>Punto de luz y SP3T</li><li>Lámpara conmutada</li><li>Motores e inversión de giro</li></ul><span class="go">Ir →</span></button>
+        <button data-go="s-sobrecorriente"><span class="n">3</span><h3>Protecciones</h3><ul><li>Sobrecorrientes: fusible</li><li>Temperatura: fusible térmico</li><li>Sobretensiones: varistor</li></ul><span class="go">Ir →</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · PULSADOR VS INTERRUPTOR -->
+  <section class="slide" id="s-pulsadores" data-audio="v02" data-pose="explica">
+    <div class="content">
+      <div class="kicker">1.1 · Modo de accionamiento</div>
+      <h2>Pulsador vs. interruptor</h2>
+      <p class="sub">El <b>pulsador</b> es momentáneo: un muelle lo devuelve a reposo. El <b>interruptor</b> es permanente: se queda donde lo dejas.</p>
+      <div class="row">
+        <div class="card" style="flex:1">
+          <h3>Pulsador <span class="pill">momentáneo</span></h3>
+          <p><span class="hint">✋ Mantén pulsado el botón rojo</span></p>
+          <svg viewBox="0 0 420 260" width="100%" height="200" id="pulsSvg"></svg>
+        </div>
+        <div class="card" style="flex:1">
+          <h3>Interruptor <span class="pill">permanente</span></h3>
+          <p><span class="hint">👆 Toca la palanca</span></p>
+          <svg viewBox="0 0 420 260" width="100%" height="200" id="intSvg"></svg>
+        </div>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip" style="color:var(--red)"><i style="background:var(--red)"></i><span style="color:var(--ink)">Rojo · <b>parada</b> / emergencia</span></button>
+        <button class="chip" style="color:var(--green)"><i style="background:var(--green)"></i><span style="color:var(--ink)">Verde · <b>marcha</b> / conexión</span></button>
+        <button class="chip" style="color:var(--y)"><i style="background:var(--y)"></i><span style="color:var(--ink)">Amarillo · <b>retroceso</b></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · TIPOS -->
+  <section class="slide" id="s-tipos" data-audio="v03" data-pose="explica">
+    <div class="content">
+      <div class="kicker">1.1 · Tipos según su instalación</div>
+      <h2>¿Dónde y cómo se montan?</h2>
+      <div class="row" style="flex:none;height:205px">
+        <div class="card" style="flex:1"><h3>Montaje en chasis</h3><p>En la carcasa del equipo, para que el usuario lo accione desde fuera.</p></div>
+        <div class="card" style="flex:1"><h3>Para placa (PCB)</h3><p>Soldados en la placa de circuito impreso; a veces con un mando hacia el exterior.</p></div>
+        <div class="card" style="flex:1.5" id="microCard">
+          <h3>Final de carrera <span class="pill">interruptor de posición</span></h3>
+          <p>Lo acciona el propio equipo. <span class="hint">🚪 Cierra la puerta del microondas</span></p>
+          <svg viewBox="0 0 300 120" width="100%" height="118" id="microSvg"></svg>
+        </div>
+      </div>
+      <p class="sub" style="margin:12px 0 8px">Los interruptores pueden ser… <span class="hint">👆 tócalos</span></p>
+      <div class="grid4" id="swTypes"></div>
+    </div>
+  </section>
+
+  <!-- 4 · POLOS Y VÍAS -->
+  <section class="slide" id="s-polos" data-audio="v04" data-pose="explica">
+    <div class="content">
+      <div class="kicker">1.2 · Número de polos y vías</div>
+      <h2>Polos (P) y vías (T)</h2>
+      <div class="row">
+        <div style="width:300px;display:flex;flex-direction:column;gap:10px">
+          <div class="cfg" id="cfgBtns"></div>
+          <div class="decode" id="decode"></div>
+          <div class="card" style="padding:10px 14px"><p id="cfgTxt"></p></div>
+          <p class="sub" style="margin:0;font-size:15px"><b>Polos</b>: circuitos que conmuta a la vez.<br><b>Vías</b>: caminos que puede tomar cada polo.<br>Ej.: <b>3P4T</b> = tres polos, cuatro vías.</p>
+        </div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column">
+          <span class="hint" style="align-self:flex-start">👆 Toca el contacto para conmutarlo</span>
+          <svg viewBox="0 0 560 330" width="100%" style="flex:1" id="polSvg"></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · CARACTERÍSTICAS -->
+  <section class="slide" id="s-caract" data-audio="v05" data-pose="explica">
+    <div class="content">
+      <div class="kicker">1.3 · Características eléctricas</div>
+      <h2>Tensión de trabajo y corriente de corte</h2>
+      <p class="sub"><b>Tensión de trabajo (V)</b>: la máxima con la que puede trabajar. <b>Corriente de corte (A)</b>: la máxima que soportan sus contactos sin destruirse.</p>
+      <div class="row">
+        <div class="card" style="flex:1.4;position:relative" id="carCard">
+          <div class="toast" id="carToast"></div>
+          <svg viewBox="0 0 560 240" width="100%" height="240" id="carSvg"></svg>
+        </div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column;gap:10px">
+          <h3>Interruptor: <span style="color:var(--y)">230 V · 6 A</span></h3>
+          <p>Cada lámpara consume <b style="color:var(--ink)">1,5 A</b>. Añádelas en paralelo:</p>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="cbtn" id="carMinus">− lámpara</button>
+            <button class="cbtn main" id="carPlus">+ lámpara</button>
+          </div>
+          <div class="meter"><i id="carFill"></i><span class="lim" style="left:66.6%"></span></div>
+          <div style="display:flex;justify-content:space-between;font:800 15px var(--body)"><span id="carI">Corriente: 1,5 A</span><span style="color:var(--mute)">límite 6 A</span></div>
+          <button class="cbtn" id="carReset" style="display:none">↻ Cambiar el interruptor quemado</button>
+          <p style="margin-top:auto;font-size:14px">💡 <b style="color:var(--ink)">¿Sabías qué?</b> En corriente continua se usan conmutadores de hasta dos polos: el positivo y el negativo.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · CIRCUITOS BÁSICOS -->
+  <section class="slide" id="s-circuitos" data-audio="v06" data-pose="explica">
+    <div class="content">
+      <div class="kicker">2 · Circuitos básicos de conmutación</div>
+      <h2>Punto de luz, alternativo y tres circuitos</h2>
+      <div class="tabs" id="cirTabs">
+        <button class="tab on" data-t="1">Punto de luz · SPST</button>
+        <button class="tab" data-t="2">Encendido alternativo · SPDT</button>
+        <button class="tab" data-t="3">Tres circuitos · SP3T</button>
+      </div>
+      <div class="row">
+        <div class="card" style="flex:1;display:flex;flex-direction:column">
+          <span class="hint" style="align-self:flex-start">👆 Toca el conmutador (o el mando) para girarlo</span>
+          <svg viewBox="0 0 560 300" width="100%" style="flex:1" id="cirSvg"></svg>
+        </div>
+        <div class="card" style="width:230px;display:flex;flex-direction:column;align-items:center;gap:10px">
+          <h3>Mando</h3>
+          <svg viewBox="0 0 160 160" width="160" height="160" id="knob" class="click"></svg>
+          <p id="cirTxt" style="text-align:center"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · LÁMPARA CONMUTADA -->
+  <section class="slide" id="s-conmutada" data-audio="v07" data-pose="explica">
+    <div class="content">
+      <div class="kicker">2 · Circuitos básicos</div>
+      <h2>Lámpara conmutada</h2>
+      <p class="sub">Dos conmutadores <b>SPDT</b> → la misma lámpara se enciende y se apaga <b>desde dos puntos</b>, como en un pasillo.</p>
+      <div class="card" style="flex:1;display:flex;flex-direction:column">
+        <span class="hint" style="align-self:flex-start">👆 Pulsa el conmutador de la entrada o el del dormitorio</span>
+        <svg viewBox="0 0 860 310" width="100%" style="flex:1" id="conSvg"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · MOTORES -->
+  <section class="slide" id="s-motores" data-audio="v08" data-pose="explica">
+    <div class="content">
+      <div class="kicker">2 · Pulsador, final de carrera e inversión de giro</div>
+      <h2>Circuitos con motores</h2>
+      <div class="tabs" id="motTabs">
+        <button class="tab on" data-m="0">Motor con pulsador</button>
+        <button class="tab" data-m="1">Con final de carrera</button>
+        <button class="tab" data-m="2">Inversión con DPDT</button>
+      </div>
+      <div class="row">
+        <div class="card" style="flex:1;display:flex;flex-direction:column">
+          <svg viewBox="0 0 620 290" width="100%" style="flex:1" id="motSvg"></svg>
+        </div>
+        <div class="card" style="width:250px;display:flex;flex-direction:column;gap:10px">
+          <h3 id="motTitle"></h3>
+          <p id="motTxt"></p>
+          <button class="cbtn main" id="motPush" style="height:56px;font-size:17px">✋ Mantén pulsado</button>
+          <button class="cbtn" id="motAux"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · SOBRECORRIENTE -->
+  <section class="slide" id="s-sobrecorriente" data-audio="v09" data-pose="explica">
+    <div class="bgimg" id="protBg"></div>
+    <div class="content">
+      <div class="kicker">3.1 · Protección contra sobrecorrientes</div>
+      <h2>El fusible</h2>
+      <p class="sub"><b>Sobrecarga</b>: aumento anómalo de corriente durante un tiempo. <b>Cortocircuito</b>: unión directa de dos conductores a distinto potencial.</p>
+      <div class="row">
+        <div class="card" style="flex:1.3;position:relative">
+          <div class="toast" id="fusToast"></div>
+          <svg viewBox="0 0 560 230" width="100%" height="230" id="fusSvg"></svg>
+        </div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column;gap:9px">
+          <h3>Fusible de <span id="fusCal" style="color:var(--y)">2 A</span></h3>
+          <label style="font:700 14px var(--body);color:var(--mute)">Corriente del circuito: <b id="fusIv" style="color:var(--ink)">0,5 A</b></label>
+          <input type="range" min="0" max="40" value="5" id="fusRange" style="width:100%;accent-color:var(--y)">
+          <button class="cbtn" id="fusShort" style="background:#3a1f1f;border-color:#7a3333">⚡ Provocar un cortocircuito</button>
+          <div id="fusRepl" style="display:none">
+            <p style="margin-bottom:6px"><b style="color:var(--ink)">¡Se ha fundido!</b> Elige el recambio:</p>
+            <div style="display:flex;gap:6px" id="fusOpts"></div>
+          </div>
+          <p style="margin-top:auto;font-size:14px">El <b style="color:var(--ink)">calibre</b> (A o mA) va impreso en el cartucho. Los hay de <b style="color:var(--ink)">cristal</b> y <b style="color:var(--ink)">cerámicos</b>, y van en serie con la alimentación.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · TEMPERATURA -->
+  <section class="slide" id="s-temperatura" data-audio="v10" data-pose="explica">
+    <div class="content">
+      <div class="kicker">3.2 · Protección contra el exceso de temperatura</div>
+      <h2>Fusible térmico (termofusible)</h2>
+      <div class="row">
+        <div class="card" style="flex:1.35;display:flex;gap:16px;align-items:center;position:relative">
+          <div class="toast" id="temToast"></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+            <div class="thermo"><i id="temFill"></i></div>
+            <b id="temVal" style="font:900 22px var(--display)">20 °C</b>
+          </div>
+          <svg viewBox="0 0 380 250" width="100%" height="250" id="temSvg"></svg>
+        </div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column;gap:9px">
+          <h3>Plancha con termostato</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="cbtn main" id="temOn">🔌 Encender</button>
+            <button class="cbtn" id="temBreak">💥 Averiar termostato</button>
+          </div>
+          <div class="tabs" id="temType" style="margin:0">
+            <button class="tab on" data-k="uso">Un solo uso</button>
+            <button class="tab" data-k="auto">Rearme automático</button>
+            <button class="tab" data-k="man">Rearme manual</button>
+          </div>
+          <button class="cbtn" id="temReset" style="display:none"></button>
+          <p style="font-size:14px">Datos técnicos: <b style="color:var(--ink)">temperatura, tensión y corriente</b>, p. ej. <b style="color:var(--y)">250 °C · 250 V · 10 A</b>. Se suelda <b style="color:var(--ink)">en serie</b> y <b style="color:var(--ink)">no sustituye</b> al fusible de sobrecorriente.</p>
+          <p style="font-size:14px;margin:0"><b style="color:var(--ink)">Actividad:</b> 5 aparatos que lo usan (toca para descubrir):</p>
+          <div class="examples" id="temEx"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 · SOBRETENSIÓN -->
+  <section class="slide" id="s-sobretension" data-audio="v11" data-pose="explica">
+    <div class="content">
+      <div class="kicker">3.3 · Protección contra sobretensiones</div>
+      <h2>El varistor (VCR)</h2>
+      <p class="sub">Resistencia que <b>depende de la tensión</b>, en <b>paralelo</b> con la alimentación. Si la tensión supera su umbral se cortocircuita y el fusible corta.</p>
+      <div class="row">
+        <div class="card" style="flex:1.4;position:relative">
+          <div class="toast" id="varToast"></div>
+          <svg viewBox="0 0 600 250" width="100%" height="250" id="varSvg"></svg>
+        </div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column;gap:10px">
+          <h3>Laboratorio de picos</h3>
+          <button class="cbtn main" id="varSpike" style="height:52px;font-size:17px">⚡ Lanzar pico de tensión</button>
+          <button class="cbtn" id="varToggle">Quitar el varistor</button>
+          <button class="cbtn" id="varReset">↻ Reparar y reiniciar</button>
+          <svg viewBox="0 0 240 70" width="100%" height="70" id="varWave"></svg>
+          <p style="font-size:14px;margin-top:auto">Si se dispara, se sustituye por otro <b style="color:var(--ink)">de idénticas características</b>. Es poco habitual que un varistor sea el culpable de una avería.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 · POLÍMETRO -->
+  <section class="slide" id="s-polimetro" data-audio="v12" data-pose="piensa">
+    <div class="content">
+      <div class="kicker">Comprobación con el polímetro</div>
+      <h2>¿Bien o mal? ¡Tú decides!</h2>
+      <p class="sub">Modo <b>continuidad</b>: <b style="color:var(--green)">fusible que pita = bien</b> · <b style="color:var(--red)">varistor que pita = mal</b>. Elige un componente, mídelo y da tu veredicto.</p>
+      <div class="row">
+        <div class="card" style="width:270px;display:flex;align-items:center;justify-content:center">
+          <svg viewBox="0 0 220 300" width="210" height="290" id="pmSvg"></svg>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;gap:10px;flex-wrap:wrap" id="pmComps"></div>
+          <div class="card" style="flex:1;display:flex;flex-direction:column;gap:10px;position:relative">
+            <div class="toast" id="pmToast"></div>
+            <p id="pmTxt" style="font-size:16px">Elige un componente para colocar las puntas.</p>
+            <div class="verdict"><button id="pmOk" disabled style="color:var(--green)">✔ Está bien</button><button id="pmBad" disabled style="color:var(--red)">✘ Está estropeado</button></div>
+            <p id="pmScore" style="margin-top:auto;font:800 15px var(--body);color:var(--ink)"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 · QUIZ -->
+  <section class="slide" id="s-quiz" data-audio="v13" data-pose="piensa">
+    <div class="content">
+      <div class="kicker">Evalúo mis conocimientos</div>
+      <div class="qbar" id="qbar"></div>
+      <div id="qWrap" style="flex:1;display:flex;flex-direction:column"></div>
+    </div>
+  </section>
+
+  <!-- 14 · FINAL -->
+  <section class="slide" id="s-final" data-audio="v14" data-pose="celebra">
+    <div class="content">
+      <div class="kicker">Organizo mis ideas</div>
+      <h2>¡Lo has conseguido! 🎉</h2>
+      <p class="sub" id="finScore"></p>
+      <div class="map">
+        <div class="card"><h3 style="color:var(--y)">⚙️ Conmutación</h3><ul><li><b>Accionamiento:</b> pulsadores, interruptores, conmutadores</li><li><b>Polos y vías:</b> SPST, SPDT, DPST, DPDT…</li><li><b>Circuitos:</b> punto de luz, conmutada, motores</li></ul></div>
+        <div class="card"><h3 style="color:var(--y)">🛡️ Protección</h3><ul><li><b>Sobrecorrientes</b> → fusible (en serie)</li><li><b>Exceso de temperatura</b> → fusible térmico</li><li><b>Sobretensiones</b> → varistor (en paralelo)</li></ul></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px">
+        <button class="cbtn main" id="again">↻ Ver otra vez</button>
+        <button class="cbtn" data-go="s-quiz">Repetir el test</button>
+      </div>
+    </div>
+  </section>
+
+  <canvas id="confetti" width="1280" height="720"></canvas>
+
+  <div id="presenter" class="hide"><div class="glow"></div><img id="pImg" alt="Volta, la presentadora" src="assets/volta_explica.jpg"><span class="tag">Volta</span></div>
+  <div id="caption"></div>
+  <div id="bar">
+    <button class="cbtn" id="prev" aria-label="Anterior">◀</button>
+    <button class="cbtn main" id="play" aria-label="Reproducir o pausar la voz">⏸</button>
+    <button class="cbtn" id="next" aria-label="Siguiente">Siguiente ▶</button>
+    <div id="dots"></div>
+    <button class="cbtn on" id="cc" title="Subtítulos">CC</button>
+    <button class="cbtn" id="speed" title="Velocidad de la voz">1×</button>
+    <button class="cbtn" id="mute" title="Silenciar efectos">🔔</button>
+    <button class="cbtn" id="fs" title="Pantalla completa">⛶</button>
+    <span id="counter"></span>
+  </div>
+</div>
+<div id="rotate"><div style="font-size:54px">📱↻</div>Gira el móvil para ver mejor la presentación<button class="cbtn main" onclick="this.parentNode.classList.remove('need')">Continuar igualmente</button></div>
+
+<script>
+const GUION=[{"id": "intro", "text": "¡Hola! Soy Volta, y hoy os voy a guiar por la unidad cuatro: elementos de conmutación y protecciones. Veremos cómo encendemos, apagamos y redirigimos la corriente, y cómo protegemos los equipos para que no se estropeen. Pulsa siguiente y empezamos."}, {"id": "indice", "text": "Este es nuestro mapa. Primero, los elementos de conmutación: pulsadores, interruptores y conmutadores. Después, los circuitos básicos que podemos montar con ellos. Y al final, las protecciones: contra sobrecorrientes, exceso de temperatura y sobretensiones."}, {"id": "pulsadores", "text": "Empezamos por el modo de accionamiento. Un pulsador es de accionamiento momentáneo: solo conmuta mientras lo mantienes pulsado, y un muelle lo devuelve a reposo. Un interruptor, en cambio, se queda en la posición en la que lo dejas. Pruébalo tú mismo con la lámpara. Por cierto, los pulsadores suelen seguir un código de colores: rojo para parada, verde para marcha y amarillo para retroceso."}, {"id": "tipos", "text": "Los pulsadores pueden ser de montaje en chasis, para placa de circuito impreso, o de final de carrera, que los acciona el propio equipo, como la puerta de una lavadora o de un microondas. Los interruptores pueden ser deslizantes, de palanca, basculantes o rotativos."}, {"id": "polos", "text": "Ahora, polos y vías. El número de polos son los circuitos que controla a la vez. El número de vías son los caminos que puede tomar cada polo. Por eso SPST significa un polo, una vía, y DPDT, doble polo, doble vía. El número de polos va antes de la P, y el de vías antes de la T. Elige una configuración y mira cómo cambia."}, {"id": "caracteristicas", "text": "Antes de cambiar un interruptor, hay que conocer dos datos: la tensión de trabajo, en voltios, y la corriente de corte, en amperios, que es la máxima que soportan sus contactos sin destruirse. Añade lámparas en paralelo y verás qué pasa si superamos esa corriente."}, {"id": "circuitos", "text": "Vamos con los circuitos básicos. Con un interruptor SPST hacemos un punto de luz. Con un conmutador SPDT encendemos dos lámparas de forma alternativa, y con un SP3T, tres circuitos distintos. Lo importante es identificar bien el terminal común. Gira el conmutador."}, {"id": "conmutada", "text": "Este es el circuito de lámpara conmutada, el que tienes en el pasillo de casa. Con dos conmutadores SPDT podemos encender y apagar la misma lámpara desde dos puntos diferentes. Pulsa cualquiera de los dos y compruébalo."}, {"id": "motores", "text": "Y con motores. Con un pulsador, el motor solo gira mientras lo mantienes pulsado, como en un taladro o una batidora. Si añadimos un final de carrera en serie, el motor no arranca hasta que se activa, como en una picadora con la tapa puesta. Y con un conmutador DPDT invertimos la polaridad, y con ella, el sentido de giro."}, {"id": "sobrecorriente", "text": "Pasamos a las protecciones. Una sobrecorriente puede venir de una sobrecarga, o de un cortocircuito, que destruye casi al instante las partes más débiles. Para eso están los fusibles: un hilo interior que se funde al superar su calibre, en amperios o miliamperios. Sube la corriente y mira qué ocurre. Recuerda: un fusible fundido se cambia por otro del mismo calibre."}, {"id": "temperatura", "text": "Muchos electrodomésticos generan calor: la plancha, la cafetera, el horno o el secador. Si su termostato falla, actúa el fusible térmico, o termofusible. Se suelda en serie y se dispara al superar su temperatura. Tiene tres datos: temperatura, tensión y corriente, por ejemplo doscientos cincuenta grados, doscientos cincuenta voltios y diez amperios. Algunos son rearmables, de forma automática o manual."}, {"id": "sobretension", "text": "Contra los picos de tensión usamos el varistor, también llamado VCR. Es una resistencia que depende de la tensión y se coloca en paralelo con la alimentación. Normalmente tiene un valor muy alto, pero si la tensión supera su umbral, se cortocircuita y el fusible corta la corriente. Lanza un pico de tensión y compruébalo."}, {"id": "polimetro", "text": "Y para comprobarlos, usamos el polímetro en modo continuidad. Cuidado, porque es al revés en cada caso: si un fusible pita, está bien. Pero si un varistor pita, está estropeado. Prueba con los componentes."}, {"id": "quiz", "text": "¡Llega el momento de la verdad! Vamos a ver cuánto has aprendido con doce preguntas. Elige la respuesta correcta en cada una. ¡Mucha suerte!"}, {"id": "final", "text": "¡Enhorabuena, has llegado al final! Ya sabes elegir un pulsador, un interruptor o un conmutador, montar circuitos básicos y proteger cualquier equipo. Muchas gracias por vuestra atención."}];
+</script>
+<script>
+(()=>{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const stage=$('#stage');
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`translate(-50%,-50%) scale(${s})`}
+addEventListener('resize',fit);fit();
+if(matchMedia('(orientation:portrait) and (max-width:820px)').matches)$('#rotate').classList.add('need');
+
+/* ================= sonido ================= */
+let AC=null,sfxOn=true;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)()}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,d=.12,type='sine',v=.15,slide=0){if(!sfxOn)return;const c=ac(),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,c.currentTime+d);g.gain.setValueAtTime(v,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+d);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+d+.02)}
+function noise(d=.3,v=.25){if(!sfxOn)return;const c=ac(),b=c.createBuffer(1,c.sampleRate*d,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length);const s=c.createBufferSource(),g=c.createGain();g.gain.value=v;s.buffer=b;s.connect(g).connect(c.destination);s.start()}
+const sfx={click:()=>tone(1400,.04,'square',.06),on:()=>tone(660,.08,'triangle',.12,990),off:()=>tone(500,.08,'triangle',.1,300),
+  pop:()=>{noise(.35,.35);tone(180,.25,'sawtooth',.12,60)},zap:()=>{noise(.5,.3);tone(1200,.4,'sawtooth',.08,80)},
+  ok:()=>{tone(660,.1,'triangle',.14);setTimeout(()=>tone(990,.18,'triangle',.14),90)},bad:()=>tone(160,.3,'square',.08,110)};
+let beepNode=null;
+function beep(on){if(on){if(!sfxOn||beepNode)return;const c=ac(),o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=2600;g.gain.value=.05;o.connect(g).connect(c.destination);o.start();beepNode=o}else if(beepNode){beepNode.stop();beepNode=null}}
+
+/* ================= narración ================= */
+const TEXTS={};
+const audio=new Audio();audio.preload='auto';
+let speed=1,ccOn=true,analyser=null,abuf=null,useAnalyser=true;
+function setupAnalyser(){try{const c=ac();const src=c.createMediaElementSource(audio);analyser=c.createAnalyser();analyser.fftSize=256;abuf=new Uint8Array(analyser.frequencyBinCount);src.connect(analyser);analyser.connect(c.destination)}catch(e){analyser=null}}
+const pres=$('#presenter'),pImg=$('#pImg'),glow=$('.glow',pres),cap=$('#caption'),playBtn=$('#play');
+let words=[];
+let sents=[],sentIdx=-1;
+function setCaption(text){sents=[];sentIdx=-1;const parts=text.split(/(?<=[.!?:])\s+(?=[¡¿A-ZÁÉÍÓÚ0-9])/);const total=text.length;let acc=0;
+  parts.forEach(t=>{sents.push({t,a:acc/total,b:(acc+t.length)/total});acc+=t.length+1});showSent(0)}
+function showSent(i){if(i===sentIdx||!sents[i])return;sentIdx=i;cap.innerHTML='';words=sents[i].t.split(' ').map(w=>{const s=document.createElement('span');s.textContent=w+' ';cap.appendChild(s);return s})}
+function loop(){
+  if(!audio.paused&&audio.duration){
+    const p=Math.min(.999,audio.currentTime/audio.duration*1.02);let si=sents.findIndex(s=>p<s.b);if(si<0)si=sents.length-1;showSent(si);
+    const s=sents[si],q=(p-s.a)/(s.b-s.a),n=Math.floor(q*words.length);
+    words.forEach((w,i)=>w.classList.toggle('said',i<=n));
+    let lvl=.35;
+    if(analyser){analyser.getByteFrequencyData(abuf);let s=0;for(let i=2;i<40;i++)s+=abuf[i];lvl=Math.min(1,s/(38*150));}
+    glow.style.opacity=.25+lvl*.9;glow.style.transform=`scale(${.9+lvl*.35})`;
+  } else {glow.style.opacity=.25;glow.style.transform='scale(.9)'}
+  requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+audio.addEventListener('play',()=>{pres.classList.add('talk');playBtn.textContent='⏸'});
+audio.addEventListener('pause',()=>{pres.classList.remove('talk');playBtn.textContent='▶'});
+audio.addEventListener('ended',()=>{showSent(sents.length-1);words.forEach(w=>w.classList.add('said'));pres.classList.remove('talk');playBtn.textContent='↻'});
+function speak(id){if(!started)return;audio.src=`assets/${id}.mp3`;audio.playbackRate=speed;audio.play().catch(()=>{})}
+playBtn.onclick=()=>{if(!started){start();return}if(audio.paused){if(audio.ended)audio.currentTime=0;audio.play()}else audio.pause()};
+$('#cc').onclick=e=>{ccOn=!ccOn;e.currentTarget.classList.toggle('on',ccOn);cap.classList.toggle('off',!ccOn)};
+$('#speed').onclick=e=>{speed=speed===1?1.15:speed===1.15?1.3:speed===1.3?.9:1;audio.playbackRate=speed;e.currentTarget.textContent=(speed+'×').replace('.',',')};
+$('#mute').onclick=e=>{sfxOn=!sfxOn;e.currentTarget.textContent=sfxOn?'🔔':'🔕';beep(false)};
+$('#fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()};
+
+/* ================= navegación ================= */
+const slides=$$('.slide');let cur=0,started=false;
+const dots=$('#dots');
+slides.forEach((s,i)=>{const b=document.createElement('button');b.setAttribute('aria-label','Diapositiva '+(i+1));b.onclick=()=>go(i);dots.appendChild(b)});
+const POSES={explica:'assets/volta_explica.jpg',piensa:'assets/volta_piensa.jpg',celebra:'assets/volta_celebra.jpg'};
+Object.values(POSES).forEach(u=>{const i=new Image();i.src=u});
+const hooks={};
+function go(i){
+  i=Math.max(0,Math.min(slides.length-1,i));
+  const prevS=slides[cur];hooks[prevS.id]?.leave?.();
+  prevS.classList.remove('on');cur=i;const s=slides[i];s.classList.add('on');
+  [...dots.children].forEach((d,k)=>{d.classList.toggle('cur',k===i);if(k<i)d.classList.add('seen')});
+  $('#counter').textContent=`${i+1} / ${slides.length}`;
+  document.body.classList.toggle('intro',i===0);
+  const pose=s.dataset.pose;
+  if(pose==='none'){pres.classList.add('hide')}else{pres.classList.remove('hide');if(!pImg.src.endsWith(POSES[pose])){pImg.style.opacity=0;setTimeout(()=>{pImg.src=POSES[pose];pImg.style.opacity=1},200)}}
+  setCaption(TEXTS[s.dataset.audio]||'');
+  hooks[s.id]?.enter?.();
+  speak(s.dataset.audio);
+  $('#next').textContent=i===slides.length-1?'Fin':'Siguiente ▶';
+}
+$('#prev').onclick=()=>{sfx.click();go(cur-1)};
+$('#next').onclick=()=>{sfx.click();if(!started)start();else go(cur+1)};
+$$('[data-go]').forEach(b=>b.onclick=()=>{sfx.click();go(slides.findIndex(s=>s.id===b.dataset.go))});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'||e.key==='PageDown'){started?go(cur+1):start()}else if(e.key==='ArrowLeft'||e.key==='PageUp')go(cur-1);else if(e.key===' '){e.preventDefault();playBtn.click()}});
+function start(){if(started)return;started=true;document.body.classList.add('started');ac();if(useAnalyser&&location.protocol!=='file:')setupAnalyser();speak('v00');setCaption(TEXTS.v00)}
+$('#startBtn').onclick=start;
+function toast(el,msg,ok){el.textContent=msg;el.classList.toggle('ok',!!ok);el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600)}
+
+/* ================= piezas SVG ================= */
+const bulb=(x,y,id,r=22)=>`<g class="bulb" id="${id}" transform="translate(${x} ${y})"><circle class="h" r="${r*2.2}"/><circle class="g" r="${r}"/><path d="M${-r*.45} ${-r*.1} l${r*.3} ${r*.4} l${r*.3} ${-r*.4} l${r*.3} ${r*.4}" stroke="#6b6f7c" stroke-width="2.5" fill="none"/><rect x="${-r*.5}" y="${r*.9}" width="${r}" height="${r*.55}" rx="3" fill="#555a66"/></g>`;
+const battery=(x,y)=>`<g transform="translate(${x} ${y})"><rect x="-22" y="-40" width="44" height="80" rx="8" fill="#e8892f"/><rect x="-22" y="-40" width="44" height="34" rx="8" fill="#2b2b2b"/><rect x="-8" y="-48" width="16" height="9" rx="2" fill="#c9c9c9"/><text x="0" y="22" text-anchor="middle" style="fill:#2b2b2b;font-size:20px;font-weight:900">+</text><text x="34" y="-30" style="font-size:13px">+</text><text x="34" y="38" style="font-size:13px">−</text></g>`;
+function motor(x,y,id){return `<g transform="translate(${x} ${y})"><rect x="-46" y="-34" width="92" height="68" rx="16" fill="#9aa0ad"/><rect x="46" y="-6" width="26" height="12" rx="3" fill="#c9cdd5"/><circle r="27" fill="#3a3e4a"/><g class="rotor" id="${id}"><path d="M0 -22 L6 0 L0 22 L-6 0Z" fill="var(--y)"/><path d="M-22 0 L0 6 L22 0 L0 -6Z" fill="#f7e9a0"/></g><circle r="5" fill="#222"/><text x="0" y="56" text-anchor="middle" style="font-size:14px">M</text></g>`}
+
+/* ---------- 2 · pulsador / interruptor ---------- */
+(function(){
+  const base=(id,sw)=>`<g transform="translate(0 70)">${battery(50,100)}<path class="w" id="${id}a" d="M50 52 V24 H170"/>${sw}<path class="w" id="${id}b" d="M250 24 H340 V70"/>${bulb(340,100,id+'L')}<path class="w" id="${id}c" d="M340 128 V176 H50 V148"/></g>`;
+  $('#pulsSvg').innerHTML=base('pu',`<g id="puSw" class="click"><circle cx="170" cy="24" r="6" fill="#ccc"/><circle cx="250" cy="24" r="6" fill="#ccc"/><g id="puBar" style="transition:transform .12s"><rect x="164" y="-14" width="92" height="7" rx="3" fill="#ccc"/><rect x="200" y="-44" width="20" height="32" fill="#888"/><rect x="186" y="-62" width="48" height="22" rx="10" fill="var(--red)"/></g><rect x="160" y="-70" width="100" height="100" fill="transparent"/></g>`);
+  $('#intSvg').innerHTML=base('in',`<g id="inSw" class="click"><circle cx="170" cy="24" r="6" fill="#ccc"/><circle cx="250" cy="24" r="6" fill="#ccc"/><line id="inArm" x1="170" y1="24" x2="244" y2="-14" stroke="#ccc" stroke-width="7" stroke-linecap="round" style="transition:all .15s"/><rect x="160" y="-40" width="100" height="80" fill="transparent"/></g>`);
+  const set=(p,on)=>{['a','b','c'].forEach(k=>$('#'+p+k).classList.toggle('on',on));$('#'+p+'L').classList.toggle('on',on)};
+  const pu=$('#puSw');let down=false;
+  const press=v=>{if(down===v)return;down=v;$('#puBar').style.transform=v?'translateY(38px)':'';set('pu',v);v?sfx.on():sfx.off()};
+  pu.addEventListener('pointerdown',e=>{e.preventDefault();pu.setPointerCapture(e.pointerId);press(true)});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>pu.addEventListener(t,()=>press(false)));
+  let io=false;$('#inSw').onclick=()=>{io=!io;const a=$('#inArm');a.setAttribute('y2',io?24:-14);a.setAttribute('x2',io?250:244);set('in',io);io?sfx.on():sfx.off()};
+  $$('#chips .chip').forEach((c,i)=>c.onclick=()=>{$$('#chips .chip').forEach(x=>x.classList.remove('lit'));c.classList.add('lit');tone([330,523,440][i],.15,'triangle',.12)});
+})();
+
+/* ---------- 3 · tipos ---------- */
+(function(){
+  let door=false;
+  $('#microSvg').innerHTML=`<rect x="10" y="10" width="200" height="100" rx="10" fill="#cfd3da"/><rect x="22" y="22" width="130" height="76" rx="6" fill="#1d2027" id="mwWin"/><g id="mwDoor" style="transition:transform .35s;transform-origin:22px 60px" class="click"><rect x="22" y="22" width="130" height="76" rx="6" fill="rgba(120,140,160,.35)" stroke="#8a919e" stroke-width="3"/><rect x="138" y="44" width="8" height="32" rx="3" fill="#8a919e"/></g><rect x="160" y="22" width="40" height="76" rx="4" fill="#b7bcc5"/><text x="180" y="50" text-anchor="middle" id="mwT" style="fill:#1d2027;font-size:15px;font-weight:900">--</text><g transform="translate(240 40)"><rect x="0" y="0" width="46" height="26" rx="4" fill="#3a3e4a"/><line id="mwLever" x1="6" y1="0" x2="38" y2="-16" stroke="#ccc" stroke-width="4" style="transition:all .2s"/><text x="23" y="48" text-anchor="middle" style="font-size:11px">final de</text><text x="23" y="62" text-anchor="middle" style="font-size:11px">carrera</text></g>`;
+  let t=null,secs=30;
+  const upd=()=>{$('#mwDoor').style.transform=door?'':'perspective(400px) rotateY(-70deg)';$('#mwLever').setAttribute('y2',door?-2:-16);$('#mwWin').setAttribute('fill',door?'#ffcf5a':'#1d2027');
+    clearInterval(t);if(door){secs=30;$('#mwT').textContent='0:30';t=setInterval(()=>{secs--;$('#mwT').textContent='0:'+String(Math.max(0,secs)).padStart(2,'0');if(secs<=0){clearInterval(t);tone(880,.3,'sine',.12)}},250);sfx.on()}else{$('#mwT').textContent='STOP';sfx.off()}};
+  $('#mwDoor').onclick=()=>{door=!door;upd()};upd();$('#mwT').textContent='--';
+  hooks['s-tipos']={leave:()=>clearInterval(t)};
+  const T=[['Deslizante',s=>`<rect x="10" y="22" width="100" height="26" rx="13" fill="#3a3e4a"/><rect x="${s?62:14}" y="16" width="44" height="38" rx="8" fill="var(--y)" style="transition:x .2s"/>`],
+    ['De palanca',s=>`<rect x="35" y="40" width="50" height="26" rx="6" fill="#c0392b"/><circle cx="60" cy="40" r="10" fill="#ccc"/><line x1="60" y1="40" x2="${s?84:36}" y2="4" stroke="#ddd" stroke-width="8" stroke-linecap="round"/>`],
+    ['Basculante',s=>`<rect x="25" y="10" width="70" height="52" rx="8" fill="#222"/><g transform="rotate(${s?-10:10} 60 36)"><rect x="32" y="16" width="56" height="40" rx="6" fill="${s?'#ff5a4f':'#7a2a25'}"/><text x="${s?48:72}" y="42" text-anchor="middle" style="fill:#fff;font-size:14px">${s?'I':'O'}</text></g>`],
+    ['Rotativo',s=>`<circle cx="60" cy="36" r="30" fill="#3a3e4a"/><g transform="rotate(${s*60-60} 60 36)"><rect x="54" y="4" width="12" height="36" rx="5" fill="var(--y)"/></g>${[0,1,2].map(k=>`<circle cx="${60+38*Math.sin((k*60-60)*Math.PI/180)}" cy="${36-38*Math.cos((k*60-60)*Math.PI/180)}" r="4" fill="${k===s?'var(--y)':'#555'}"/>`).join('')}`]];
+  const wrap=$('#swTypes');
+  T.forEach(([n,f],i)=>{const d=document.createElement('button');d.className='card sw';let s=0;const r=()=>d.innerHTML=`<svg viewBox="0 0 120 70">${f(s)}</svg><b>${n}</b>`;r();d.onclick=()=>{s=i===3?(s+1)%3:1-s;r();sfx.click()};wrap.appendChild(d)});
+})();
+
+/* ---------- conmutador genérico (P polos, T vías) ---------- */
+function switchDiagram(svg,P,T,state,onTap,opts={}){
+  const H=opts.rowH||Math.max(90,T*44+30),top=opts.top||20,X0=60,XC=150,XT=270,XL=430,XN=520;
+  let g='';
+  const rows=[];
+  for(let p=0;p<P;p++){
+    const y0=top+p*H, yc=y0+H/2;
+    const ys=T===1?[yc]:Array.from({length:T},(_,t)=>y0+20+t*((H-40)/(T-1||1)));
+    rows.push({yc,ys});
+  }
+  const pos=state.pos;
+  // buses
+  g+=`<text x="${X0}" y="${top-4}" text-anchor="middle" style="fill:var(--red);font-size:18px">+</text><text x="${XN}" y="${top-4}" text-anchor="middle" style="fill:var(--blue);font-size:18px">−</text>`;
+  g+=`<path class="w ${pos>=0?'on':''}" d="M${X0} ${top} V${rows[P-1].yc}"/>`;
+  g+=`<path class="w ${pos>=0?'on':''}" d="M${XN} ${top} V${top+P*H-10}"/>`;
+  rows.forEach((r,p)=>{
+    g+=`<path class="w ${pos>=0?'on':''}" d="M${X0} ${r.yc} H${XC}"/>`;
+    r.ys.forEach((y,t)=>{const on=pos===t;const ly=y;
+      g+=`<path class="w ${on?'on':''}" d="M${XT} ${y} H${XL-24}"/>${bulb(XL,ly,`b${p}${t}`,16).replace('class="bulb"',`class="bulb ${on?'on':''}"`)}<path class="w ${on?'on':''}" d="M${XL+18} ${ly} H${XN}"/>`;
+      g+=`<circle cx="${XT}" cy="${y}" r="6" fill="${on?'var(--y)':'#aaa'}"/>`;
+      if(T>1)g+=`<text x="${XT}" y="${y-10}" text-anchor="middle" style="font-size:12px">${t+1}</text>`;
+    });
+    const ty=pos>=0?r.ys[pos]:r.yc-40, tx=pos>=0?XT:XT-14;
+    g+=`<line x1="${XC}" y1="${r.yc}" x2="${tx}" y2="${ty}" stroke="#eee" stroke-width="7" stroke-linecap="round" style="transition:all .2s"/><circle cx="${XC}" cy="${r.yc}" r="8" fill="#eee"/>`;
+    g+=`<text x="${XC}" y="${r.yc+26}" text-anchor="middle" style="font-size:12px">común</text>`;
+  });
+  if(P>1){const mx=(XC+(pos>=0?XT:XT-14))/2;const yA=(rows[0].yc+(pos>=0?rows[0].ys[pos]:rows[0].yc-40))/2,yB=(rows[P-1].yc+(pos>=0?rows[P-1].ys[pos]:rows[P-1].yc-40))/2;g+=`<line x1="${mx}" y1="${yA}" x2="${mx}" y2="${yB}" stroke="#eee" stroke-width="3" stroke-dasharray="7 6"/>`}
+  g+=`<rect x="${XC-20}" y="${top-10}" width="${XT-XC+40}" height="${P*H+10}" fill="transparent" class="click tapZone"/>`;
+  svg.innerHTML=g;
+  svg.querySelector(".tapZone").onclick=onTap;
+}
+
+/* ---------- 4 · polos y vías ---------- */
+(function(){
+  const C={SPST:[1,1,'Un polo, una vía (single pole, single throw): el interruptor de toda la vida.'],SPDT:[1,2,'Un polo, dos vías: un camino u otro.'],DPST:[2,1,'Doble polo, una vía: conecta dos circuitos a la vez.'],DPDT:[2,2,'Doble polo, dos vías: dos circuitos que cambian juntos de camino.'],SP3T:[1,3,'Un polo, tres vías: elige uno de tres circuitos.'],DP3T:[2,3,'Doble polo, tres vías.']};
+  let k='SPST',st={pos:-1};
+  const svg=$('#polSvg');
+  const draw=()=>{const [P,T]=C[k];switchDiagram(svg,P,T,st,tap,{top:30,rowH:P===2?140:Math.max(120,T*60+20)})};
+  function tap(){const [,T]=C[k];st.pos=T===1?(st.pos===0?-1:0):(st.pos+1)%T;sfx.click();draw()}
+  const sel=key=>{k=key;const [P,T]=C[k];st.pos=T===1?-1:0;
+    $$('#cfgBtns button').forEach(b=>b.classList.toggle('on',b.textContent===k));
+    const pp=k.slice(0,2),tt=k.slice(2);$('#decode').innerHTML=`<span class="p">${pp}</span><span class="t">${tt}</span>`;
+    $('#cfgTxt').innerHTML=`<b style="color:#8db6ff">${P} polo${P>1?'s':''}</b> · <b style="color:#7ef0ae">${T} vía${T>1?'s':''}</b> — ${C[k][2]}`;draw()};
+  Object.keys(C).forEach(key=>{const b=document.createElement('button');b.textContent=key;b.onclick=()=>{sfx.click();sel(key)};$('#cfgBtns').appendChild(b)});
+  sel('SPST');
+})();
+
+/* ---------- 5 · características ---------- */
+(function(){
+  let n=1,burnt=false;const svg=$('#carSvg');
+  function draw(){
+    const I=n*1.5,over=I>6;
+    let g=`${battery(50,130)}<path class="w ${!burnt?'on':''}" d="M50 82 V40 H120"/><g id="carSw"><rect x="120" y="22" width="70" height="36" rx="8" fill="${burnt?'#2b2b2b':over?'#ff5a4f':'#3a3e4a'}"/><text x="155" y="45" text-anchor="middle" style="fill:#fff;font-size:12px">${burnt?'QUEMADO':'6 A'}</text></g><path class="w ${!burnt?'on':''}" d="M190 40 H${130+n*70+40}"/><path class="w ${!burnt?'on':''}" d="M50 178 V210 H${130+n*70+40}"/>`;
+    for(let i=0;i<n;i++){const x=200+i*70;g+=`<path class="w ${!burnt?'on':''}" d="M${x} 40 V100"/>${bulb(x,125,'cl'+i,18).replace('class="bulb"',`class="bulb ${!burnt?'on':''}"`)}<path class="w ${!burnt?'on':''}" d="M${x} 146 V210"/>`}
+    svg.innerHTML=g;
+    $('#carFill').style.width=Math.min(100,I/9*100)+'%';
+    $('#carI').textContent=`Corriente: ${String(burnt?0:I).replace('.',',')} A`;
+    $('#carI').style.color=over?'var(--red)':'';
+    $$('.smoke',$('#carCard')).forEach(s=>s.remove());
+    if(over&&!burnt){for(let i=0;i<3;i++){const s=document.createElement('div');s.className='smoke';s.style.left=(110+i*12)+'px';s.style.top='40px';s.style.animationDelay=i*.4+'s';$('#carCard').appendChild(s)}}
+  }
+  let timer=null;
+  function check(){clearTimeout(timer);if(n*1.5>6&&!burnt){toast($('#carToast'),'⚠️ ¡Superamos la corriente de corte!');timer=setTimeout(()=>{burnt=true;sfx.pop();$('#carCard').classList.add('shake');setTimeout(()=>$('#carCard').classList.remove('shake'),400);toast($('#carToast'),'🔥 ¡Contactos destruidos! El interruptor se ha quemado');$('#carReset').style.display='';draw()},2200)}}
+  $('#carPlus').onclick=()=>{if(burnt||n>=5)return;n++;sfx.on();draw();check()};
+  $('#carMinus').onclick=()=>{if(burnt||n<=1)return;n--;sfx.off();draw();check()};
+  $('#carReset').onclick=()=>{burnt=false;n=1;$('#carReset').style.display='none';sfx.ok();draw()};
+  hooks['s-caract']={leave:()=>clearTimeout(timer)};
+  draw();
+})();
+
+/* ---------- 6 · circuitos básicos ---------- */
+(function(){
+  let T=1,st={pos:-1};const svg=$('#cirSvg'),knob=$('#knob');
+  const txt={1:'Interruptor SPST: la lámpara se enciende cuando el contacto se cierra.',2:'Conmutador SPDT: enciende L1 o L2, nunca las dos. El terminal común es el central.',3:'Conmutador SP3T: un polo y tres vías para elegir entre tres circuitos.'};
+  function draw(){switchDiagram(svg,1,T,st,tap,{top:30,rowH:T===1?200:240});
+    const n=T===1?2:T;const ang=T===1?(st.pos===0?30:-30):(-45+st.pos*(90/(T-1)));
+    let k=`<circle cx="80" cy="80" r="62" fill="#2a2d36" stroke="#3d414d" stroke-width="3"/>`;
+    for(let i=0;i<n;i++){const a=(T===1?[-30,30][i]:(-45+i*(90/(T-1))))*Math.PI/180;const lit=T===1?(i===1&&st.pos===0):i===st.pos;k+=`<text x="${80+76*Math.sin(a)}" y="${80-76*Math.cos(a)+5}" text-anchor="middle" style="font-size:13px;fill:${lit?'var(--y)':'#888'}">${T===1?['0','I'][i]:'L'+(i+1)}</text>`}
+    k+=`<g style="transition:transform .25s;transform:rotate(${ang}deg);transform-origin:80px 80px"><circle cx="80" cy="80" r="44" fill="#40444f"/><rect x="74" y="34" width="12" height="40" rx="5" fill="var(--y)"/></g>`;
+    knob.innerHTML=k;$('#cirTxt').textContent=txt[T]}
+  function tap(){st.pos=T===1?(st.pos===0?-1:0):(st.pos+1)%T;sfx.click();draw()}
+  knob.onclick=tap;
+  $$('#cirTabs .tab').forEach(b=>b.onclick=()=>{$$('#cirTabs .tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');T=+b.dataset.t;st.pos=T===1?-1:0;sfx.click();draw()});
+  draw();
+})();
+
+/* ---------- 7 · lámpara conmutada ---------- */
+(function(){
+  let a=0,b=0;const svg=$('#conSvg');
+  function draw(){
+    const on=a===b;
+    const sw=(x,s,id,label)=>`<g class="click" id="${id}"><rect x="${x-60}" y="70" width="120" height="150" rx="16" fill="transparent"/><circle cx="${x-40}" cy="150" r="8" fill="#eee"/><circle cx="${x+40}" cy="110" r="7" fill="#aaa"/><circle cx="${x+40}" cy="190" r="7" fill="#aaa"/><line x1="${x-40}" y1="150" x2="${x+40}" y2="${s?190:110}" stroke="#eee" stroke-width="8" stroke-linecap="round" style="transition:all .2s"/><text x="${x}" y="245" text-anchor="middle" style="font-size:15px;fill:var(--ink)">${label}</text><text x="${x}" y="264" text-anchor="middle" style="font-size:12px">SPDT</text></g>`;
+    // switch 1 at x=240 mirrored? keep both same orientation: commons on left for sw1, right for sw2
+    const sw2=(x,s,id,label)=>`<g class="click" id="${id}"><rect x="${x-60}" y="70" width="120" height="150" rx="16" fill="transparent"/><circle cx="${x+40}" cy="150" r="8" fill="#eee"/><circle cx="${x-40}" cy="110" r="7" fill="#aaa"/><circle cx="${x-40}" cy="190" r="7" fill="#aaa"/><line x1="${x+40}" y1="150" x2="${x-40}" y2="${s?190:110}" stroke="#eee" stroke-width="8" stroke-linecap="round" style="transition:all .2s"/><text x="${x}" y="245" text-anchor="middle" style="font-size:15px;fill:var(--ink)">${label}</text><text x="${x}" y="264" text-anchor="middle" style="font-size:12px">SPDT</text></g>`;
+    let g=`${battery(60,150)}<path class="w ${on?'on':''}" d="M60 102 V60 H160 V150 H200"/>`;
+    g+=`<path class="w ${on&&a===0?'on':''}" d="M280 110 H520"/><path class="w ${on&&a===1?'on':''}" d="M280 190 H520"/>`;
+    g+=`<text x="400" y="100" text-anchor="middle" style="font-size:12px">hilos de puente (viajeros)</text>`;
+    g+=sw(240,a,'cs1','Entrada')+sw2(560,b,'cs2','Dormitorio');
+    g+=`<path class="w ${on?'on':''}" d="M600 150 H690 V105"/>${bulb(690,80,'cbL',24).replace('class="bulb"',`class="bulb ${on?'on':''}"`)}<path class="w ${on?'on':''}" d="M712 80 H790 V290 H60 V198"/>`;
+    g+=`<text x="690" y="40" text-anchor="middle" style="font-size:16px;fill:${on?'var(--y)':'#888'}">${on?'ENCENDIDA':'APAGADA'}</text>`;
+    svg.innerHTML=g;
+    $('#cs1').onclick=()=>{a=1-a;sfx.click();draw();(a===b?sfx.on:sfx.off)()};
+    $('#cs2').onclick=()=>{b=1-b;sfx.click();draw();(a===b?sfx.on:sfx.off)()};
+  }
+  draw();
+})();
+
+/* ---------- 8 · motores ---------- */
+(function(){
+  let m=0,push=false,lid=false,dir=1;const svg=$('#motSvg');
+  const info=[['Motor con pulsador','El motor gira solo mientras mantienes el pulsador. Como un taladro, un destornillador eléctrico o una batidora.',null],
+    ['Final de carrera + pulsador','Están en serie: si la tapa de la picadora no está puesta, el final de carrera no se acciona y el motor no gira aunque pulses.','🫙 Poner la tapa'],
+    ['Inversión de giro (DPDT)','El pulsador activa el motor y el conmutador DPDT invierte la polaridad de sus bornes, y con ella el sentido de giro.','🔄 Cambiar el DPDT']];
+  function draw(){
+    const run=push&&(m!==1||lid);
+    let g=battery(60,150);
+    const W=c=>`class="w ${c?'on':''}"`;
+    if(m===0){
+      g+=`<path ${W(run)} d="M60 102 V50 H220"/><g><circle cx="220" cy="50" r="6" fill="#ccc"/><circle cx="300" cy="50" r="6" fill="#ccc"/><rect x="214" y="${push?40:18}" width="92" height="7" rx="3" fill="#ccc" style="transition:y .1s"/><rect x="246" y="${push?14:-8}" width="28" height="22" rx="8" fill="var(--red)" style="transition:y .1s"/><text x="260" y="88" text-anchor="middle" style="font-size:13px">Pulsador SPST</text></g><path ${W(run)} d="M300 50 H460 V100"/>${motor(460,150,'rot')}<path ${W(run)} d="M460 184 V250 H60 V198"/>`;
+    }else if(m===1){
+      g+=`<path ${W(run)} d="M60 102 V50 H150"/><g><rect x="150" y="34" width="60" height="32" rx="5" fill="#3a3e4a"/><line x1="160" y1="34" x2="200" y2="${lid?32:14}" stroke="#ccc" stroke-width="4" style="transition:all .2s"/><text x="180" y="88" text-anchor="middle" style="font-size:13px">Final de carrera</text></g><path ${W(run)} d="M210 50 H260"/><g><circle cx="260" cy="50" r="6" fill="#ccc"/><circle cx="330" cy="50" r="6" fill="#ccc"/><rect x="254" y="${push?40:18}" width="82" height="7" rx="3" fill="#ccc"/><rect x="282" y="${push?14:-8}" width="26" height="22" rx="8" fill="var(--red)"/><text x="295" y="88" text-anchor="middle" style="font-size:13px">Pulsador</text></g><path ${W(run)} d="M330 50 H470 V100"/>${motor(470,150,'rot')}<path ${W(run)} d="M470 184 V250 H60 V198"/>`;
+      g+=`<g transform="translate(560 120)"><rect x="-30" y="0" width="60" height="80" rx="10" fill="rgba(200,220,255,.18)" stroke="#8a919e" stroke-width="3"/><rect x="-34" y="${lid?-10:-46}" width="68" height="14" rx="6" fill="#8a919e" style="transition:y .3s"/><text x="0" y="104" text-anchor="middle" style="font-size:13px">picadora</text></g>`;
+    }else{
+      const top=dir>0?'+':'−',bot=dir>0?'−':'+';
+      g+=`<path ${W(run)} d="M60 102 V40 H160"/><g><circle cx="160" cy="40" r="6" fill="#ccc"/><circle cx="230" cy="40" r="6" fill="#ccc"/><rect x="154" y="${push?30:10}" width="82" height="7" rx="3" fill="#ccc"/><rect x="182" y="${push?4:-16}" width="26" height="22" rx="8" fill="var(--red)"/><text x="195" y="74" text-anchor="middle" style="font-size:12px">Pulsador</text></g><path ${W(run)} d="M230 40 H300 V110"/>`;
+      // DPDT block
+      g+=`<g><rect x="270" y="100" width="130" height="120" rx="12" fill="#262932" stroke="#3d414d"/><text x="335" y="240" text-anchor="middle" style="font-size:12px">Conmutador DPDT</text>
+        <circle cx="300" cy="125" r="6" fill="#eee"/><circle cx="300" cy="195" r="6" fill="#eee"/>
+        <line x1="300" y1="125" x2="370" y2="${dir>0?115:140}" stroke="#eee" stroke-width="6" stroke-linecap="round"/><line x1="300" y1="195" x2="370" y2="${dir>0?180:205}" stroke="#eee" stroke-width="6" stroke-linecap="round"/>
+        <line x1="335" y1="${dir>0?120:132}" x2="335" y2="${dir>0?187:200}" stroke="#eee" stroke-width="2" stroke-dasharray="5 4"/></g>`;
+      g+=`<path ${W(run)} d="M300 195 V270 H60 V198"/>`;
+      g+=`<path ${W(run&&dir>0)} d="M370 115 H480 V122"/><path ${W(run&&dir>0)} d="M370 180 H440 V190 H480 V184"/>`;
+      g+=`<path ${W(run&&dir<0)} d="M370 140 H420 V196 H500 V184" /><path ${W(run&&dir<0)} d="M370 205 H410 V96 H500 V116"/>`;
+      g+=`${motor(490,150,'rot')}<text x="530" y="112" style="font-size:20px;fill:${dir>0?'var(--red)':'var(--blue)'}">${top}</text><text x="530" y="200" style="font-size:20px;fill:${dir>0?'var(--blue)':'var(--red)'}">${bot}</text>`;
+      g+=`<text x="590" y="60" text-anchor="middle" style="font-size:30px;fill:${run?'var(--y)':'#555'}">${dir>0?'↻':'↺'}</text>`;
+    }
+    svg.innerHTML=g;
+    const r=$('#rot');if(run)r.classList.add(m===2&&dir<0?'ccw':'cw');
+    $('#motTitle').textContent=info[m][0];$('#motTxt').textContent=info[m][1];
+    const aux=$('#motAux');aux.style.display=info[m][2]?'':'none';
+    if(m===1)aux.textContent=lid?'🫙 Quitar la tapa':'🫙 Poner la tapa';
+    if(m===2)aux.textContent=dir>0?'🔄 Invertir el giro (DPDT)':'🔄 Volver al giro normal';
+  }
+  let hum=null;
+  function setPush(v){if(push===v)return;push=v;draw();const run=push&&(m!==1||lid);
+    if(run&&sfxOn){const c=ac();hum=c.createOscillator();const g=c.createGain();hum.type='sawtooth';hum.frequency.value=90;g.gain.value=.03;hum.connect(g).connect(c.destination);hum.start()}else if(hum){hum.stop();hum=null}
+    if(push&&m===1&&!lid)toast($('#motTxt').parentNode.querySelector('.toast')||(()=>{const t=document.createElement('div');t.className='toast';$('#motSvg').parentNode.style.position='relative';$('#motSvg').parentNode.appendChild(t);return t})(),'🔒 Sin tapa, el final de carrera bloquea el motor')}
+  const pb=$('#motPush');
+  pb.addEventListener('pointerdown',e=>{e.preventDefault();pb.setPointerCapture(e.pointerId);setPush(true)});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>pb.addEventListener(t,()=>setPush(false)));
+  $('#motAux').onclick=()=>{if(m===1)lid=!lid;if(m===2)dir=-dir;sfx.click();draw()};
+  $$('#motTabs .tab').forEach(b=>b.onclick=()=>{$$('#motTabs .tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');m=+b.dataset.m;setPush(false);sfx.click();draw()});
+  hooks['s-motores']={leave:()=>setPush(false)};
+  draw();
+})();
+
+/* ---------- 9 · fusible ---------- */
+(function(){
+  const CAL=2;let I=.5,blown=false;const svg=$('#fusSvg');
+  function draw(){
+    const on=!blown&&I>0;
+    let g=`${battery(50,120)}<path class="w ${on?'on':''}" d="M50 72 V40 H150"/>
+    <g transform="translate(150 22)"><rect x="0" y="0" width="140" height="36" rx="18" fill="rgba(200,220,255,.15)" stroke="#9aa0ad" stroke-width="3"/><rect x="-6" y="-2" width="22" height="40" rx="5" fill="#c9cdd5"/><rect x="124" y="-2" width="22" height="40" rx="5" fill="#c9cdd5"/>
+    ${blown?`<path d="M16 18 Q40 8 58 16" stroke="#ffb15a" stroke-width="3" fill="none"/><path d="M82 20 Q100 28 124 18" stroke="#ffb15a" stroke-width="3" fill="none"/><circle cx="70" cy="18" r="10" fill="#3a2a20"/>`:`<path d="M16 18 Q70 ${I>CAL*.8?4:10} 124 18" stroke="${I>CAL*.8?'#ff7a3a':'#e7e7e7'}" stroke-width="3" fill="none"/>`}
+    <text x="70" y="60" text-anchor="middle" style="font-size:13px">Fusible ${CAL} A</text></g>
+    <path class="w ${on?'on':''}" d="M290 40 H430 V80"/>${bulb(430,110,'fuL',22).replace('class="bulb"',`class="bulb ${on?'on':''}"`)}<path class="w ${on?'on':''}" d="M430 138 V200 H50 V168"/>`;
+    svg.innerHTML=g;
+    $('#fusIv').textContent=String(I.toFixed(1)).replace('.',',')+' A';
+  }
+  const blow=why=>{blown=true;sfx.pop();svg.classList.add('flash');setTimeout(()=>svg.classList.remove('flash'),600);toast($('#fusToast'),why);draw();showRepl()};
+  function showRepl(){const box=$('#fusRepl');box.style.display='';const o=$('#fusOpts');o.innerHTML='';
+    [[.5,'500 mA'],[2,'2 A'],[10,'10 A']].sort(()=>Math.random()-.5).forEach(([v,l])=>{const b=document.createElement('button');b.className='cbtn';b.textContent=l;b.onclick=()=>{if(v===CAL){blown=false;I=.5;$('#fusRange').value=5;box.style.display='none';sfx.ok();toast($('#fusToast'),'✅ ¡Bien! Mismo calibre que el original',true);draw()}else{sfx.bad();toast($('#fusToast'),v>CAL?'❌ Más calibre = el equipo queda desprotegido':'❌ Con menos calibre se fundirá enseguida')}};o.appendChild(b)})}
+  $('#fusRange').oninput=e=>{if(blown){e.target.value=I*10;return}I=e.target.value/10;draw();if(I>CAL)blow('🔥 Sobrecarga: se ha superado el calibre de 2 A')};
+  $('#fusShort').onclick=()=>{if(blown)return;I=40;draw();blow('⚡ ¡Cortocircuito! El hilo se funde al instante')};
+  hooks['s-sobrecorriente']={enter:()=>{const bg=$('#protBg');if(!bg.style.backgroundImage)bg.style.backgroundImage='url(assets/sec_protecciones.jpg)'}};
+  draw();
+})();
+
+/* ---------- 10 · fusible térmico ---------- */
+(function(){
+  let on=false,broken=false,temp=20,fuse='ok',kind='uso',heat=false,t=null;const svg=$('#temSvg');
+  function draw(){
+    const cur=on&&fuse==='ok'&&heat;
+    let g=`<path class="w ${cur?'on':''}" d="M20 40 H90"/><text x="10" y="30" style="font-size:12px">230 V</text>
+      <g transform="translate(90 22)"><rect width="70" height="36" rx="8" fill="#3a3e4a"/><text x="35" y="23" text-anchor="middle" style="fill:${broken?'var(--red)':'#ddd'};font-size:12px">${broken?'AVERIADO':'termostato'}</text></g>
+      <path class="w ${cur?'on':''}" d="M160 40 H200"/>
+      <g transform="translate(200 24)"><rect width="74" height="32" rx="16" fill="${fuse==='ok'?'#c9cdd5':'#5a3a3a'}"/><text x="37" y="21" text-anchor="middle" style="fill:#1d2027;font-size:11px;font-weight:900">${fuse==='ok'?'250 °C':'¡ABIERTO!'}</text><text x="37" y="50" text-anchor="middle" style="font-size:11px">fusible térmico</text></g>
+      <path class="w ${cur?'on':''}" d="M274 40 H340 V140"/>
+      <g transform="translate(190 150)"><path d="M-120 60 Q-120 0 -40 -10 L120 -10 Q150 -10 150 30 L150 60 Z" fill="#cfd3da"/><path d="M-120 60 L150 60 L150 74 L-130 74 Z" fill="${temp>150?'#ff6b3d':temp>80?'#ff9c5a':'#9aa0ad'}" style="transition:fill .3s"/><rect x="40" y="-34" width="70" height="26" rx="10" fill="#8a919e"/><text x="15" y="40" text-anchor="middle" style="fill:#1d2027;font-size:13px">resistencia ${cur?'🔥':''}</text></g>
+      <path class="w ${cur?'on':''}" d="M340 210 V240 H20"/>`;
+    svg.innerHTML=g;
+    $('#temFill').style.height=Math.min(100,(temp-20)/260*100)+'%';$('#temVal').textContent=Math.round(temp)+' °C';
+    $('#temOn').textContent=on?'⏻ Apagar':'🔌 Encender';
+    $('#temBreak').textContent=broken?'🔧 Reparar termostato':'💥 Averiar termostato';
+    const rb=$('#temReset');
+    if(fuse==='open'&&kind==='man'){rb.style.display='';rb.textContent='🔘 Rearmar (botón manual)'}
+    else if(fuse==='open'&&kind==='uso'){rb.style.display='';rb.textContent='🔁 Sustituir por uno idéntico'}
+    else rb.style.display='none';
+  }
+  function step(){
+    if(on&&fuse==='ok'){
+      if(!broken){if(temp>=200)heat=false;else if(temp<=185)heat=true}else heat=true;
+    }else heat=false;
+    temp+=heat?6:-(temp-20)*.04;
+    if(fuse==='ok'&&temp>=250){fuse='open';heat=false;sfx.pop();toast($('#temToast'),'🛡️ ¡El fusible térmico ha cortado a 250 °C!',true)}
+    if(fuse==='open'&&kind==='auto'&&temp<60){fuse='ok';sfx.ok();toast($('#temToast'),'♻️ Rearme automático: ya se ha enfriado',true)}
+    draw()}
+  hooks['s-temperatura']={enter:()=>{clearInterval(t);t=setInterval(step,120)},leave:()=>clearInterval(t)};
+  $('#temOn').onclick=()=>{on=!on;sfx.click();draw()};
+  $('#temBreak').onclick=()=>{broken=!broken;sfx.click();if(broken)toast($('#temToast'),'😬 El termostato ya no corta… ¡vigila la temperatura!');draw()};
+  $('#temReset').onclick=()=>{if(kind==='man'&&temp>120){sfx.bad();toast($('#temToast'),'Espera a que baje la temperatura para rearmar');return}fuse='ok';if(kind==='uso')broken=false;sfx.ok();draw()};
+  $$('#temType .tab').forEach(b=>b.onclick=()=>{$$('#temType .tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');kind=b.dataset.k;sfx.click();draw()});
+  ['Plancha','Cafetera','Secador de pelo','Horno','Hervidor','Tostadora'].forEach(n=>{const e=document.createElement('button');e.className='ex hid';e.dataset.n=n;e.onclick=()=>{if(!e.classList.contains('hid'))return;e.classList.remove('hid');e.textContent=n;tone(700+Math.random()*300,.1,'triangle',.1)};$('#temEx').appendChild(e)});
+  draw();
+})();
+
+/* ---------- 11 · varistor ---------- */
+(function(){
+  let hasVar=true,fuseOk=true,varOk=true,dead=false,busy=false;const svg=$('#varSvg'),wave=$('#varWave');
+  function draw(spike=false){
+    const on=fuseOk&&!dead;
+    let g=`<text x="18" y="56" style="font-size:18px;fill:var(--ink)">L</text><text x="18" y="216" style="font-size:18px;fill:var(--ink)">N</text>
+      <path class="w ${on?'on':''}" d="M40 50 H120"/><g transform="translate(120 34)"><rect width="100" height="32" rx="6" fill="none" stroke="${fuseOk?'#ddd':'#ff5a4f'}" stroke-width="3"/>${fuseOk?'<line x1="0" y1="16" x2="100" y2="16" stroke="#ddd" stroke-width="2"/>':'<line x1="0" y1="16" x2="38" y2="16" stroke="#ddd" stroke-width="2"/><line x1="62" y1="16" x2="100" y2="16" stroke="#ddd" stroke-width="2"/>'}<text x="50" y="-8" text-anchor="middle" style="font-size:13px">Fusible</text></g>
+      <path class="w ${on?'on':''}" d="M220 50 H460"/><path class="w ${on?'on':''}" d="M40 210 H460"/>`;
+    if(hasVar)g+=`<path class="w ${spike&&hasVar?'on':''}" d="M290 50 V90"/><g transform="translate(270 90)"><rect width="40" height="80" fill="${spike?'#ffe066':varOk?'none':'#5a2a2a'}" stroke="#4c8dff" stroke-width="3"/><line x1="-12" y1="92" x2="52" y2="-12" stroke="#4c8dff" stroke-width="3"/><line x1="52" y1="-12" x2="52" y2="4" stroke="#4c8dff" stroke-width="3"/><text x="62" y="46" style="font-size:16px;fill:#8db6ff">U</text><text x="-14" y="46" text-anchor="end" style="font-size:13px">Varistor</text></g><path class="w ${spike?'on':''}" d="M290 170 V210"/><circle cx="290" cy="50" r="5" fill="#ddd"/><circle cx="290" cy="210" r="5" fill="#ddd"/>`;
+    g+=`<g transform="translate(470 70)"><rect width="110" height="120" rx="14" fill="${dead?'#3a2020':'#2a3a2e'}" stroke="${dead?'#ff5a4f':'#46d483'}" stroke-width="3"/><text x="55" y="50" text-anchor="middle" style="font-size:30px">${dead?'💀':'🖥️'}</text><text x="55" y="84" text-anchor="middle" style="font-size:13px;fill:var(--ink)">Equipo</text><text x="55" y="102" text-anchor="middle" style="font-size:12px;fill:${dead?'var(--red)':'var(--green)'}">${dead?'¡QUEMADO!':on?'funcionando':'sin tensión'}</text></g>`;
+    svg.innerHTML=g;$('#varToggle').textContent=hasVar?'Quitar el varistor':'Poner el varistor';
+  }
+  function drawWave(sp){let d='M0 35';for(let x=0;x<=240;x+=4){const s=sp&&x>110&&x<140?-30*Math.sin((x-110)/30*Math.PI):0;d+=` L${x} ${35+Math.sin(x/12)*12*(1)+s}`}wave.innerHTML=`<line x1="0" y1="35" x2="240" y2="35" stroke="#333" /><path d="${d}" fill="none" stroke="${sp?'var(--red)':'var(--y)'}" stroke-width="2.5"/><text x="4" y="12" style="font-size:11px">tensión de red</text>`}
+  $('#varSpike').onclick=()=>{if(busy||dead||!fuseOk){toast($('#varToast'),'Primero repara y reinicia');return}busy=true;drawWave(true);sfx.zap();
+    if(hasVar){draw(true);setTimeout(()=>{fuseOk=false;varOk=false;sfx.pop();draw();toast($('#varToast'),'🛡️ El varistor se cortocircuitó y el fusible cortó: ¡equipo a salvo!',true);busy=false},700)}
+    else{setTimeout(()=>{dead=true;sfx.pop();$('#varSvg').classList.add('shake');setTimeout(()=>$('#varSvg').classList.remove('shake'),400);draw();toast($('#varToast'),'💀 Sin varistor, el pico llegó al equipo');busy=false},500)}};
+  $('#varToggle').onclick=()=>{hasVar=!hasVar;sfx.click();draw()};
+  $('#varReset').onclick=()=>{fuseOk=true;varOk=true;dead=false;drawWave(false);sfx.ok();draw()};
+  draw();drawWave(false);
+})();
+
+/* ---------- 12 · polímetro ---------- */
+(function(){
+  const comps=[{n:'Fusible A',t:'fus',good:true},{n:'Fusible B',t:'fus',good:false},{n:'Varistor C',t:'var',good:true},{n:'Varistor D',t:'var',good:false}].sort(()=>Math.random()-.5);
+  let sel=-1,done={},score=0;const svg=$('#pmSvg');
+  function meter(read){return `<rect x="10" y="0" width="200" height="290" rx="26" fill="#f2d43a" stroke="#c9a91a" stroke-width="4"/><rect x="30" y="20" width="160" height="80" rx="8" fill="#b9c79a"/><text x="110" y="78" text-anchor="middle" class="lcd">${read}</text><text x="176" y="40" style="fill:#1e2a10;font-size:14px">Ω</text>
+    <circle cx="110" cy="170" r="48" fill="#e9e9e9" stroke="#999" stroke-width="3"/><rect x="104" y="124" width="12" height="46" rx="5" fill="#333" transform="rotate(35 110 170)"/><text x="110" y="238" text-anchor="middle" style="fill:#1e2a10;font-size:12px">🔊 continuidad</text><circle cx="70" cy="266" r="9" fill="#222"/><circle cx="150" cy="266" r="9" fill="#c0392b"/>`}
+  svg.innerHTML=meter('');
+  function render(){const w=$('#pmComps');w.innerHTML='';comps.forEach((c,i)=>{const b=document.createElement('button');b.className='comp'+(i===sel?' sel':'')+(done[i]!=null?(done[i]?' done-ok':' done-bad'):'');
+    b.innerHTML=`<svg viewBox="0 0 90 40" width="90" height="40">${c.t==='fus'?'<rect x="10" y="10" width="70" height="20" rx="10" fill="rgba(200,220,255,.2)" stroke="#9aa0ad" stroke-width="2"/><rect x="4" y="9" width="12" height="22" rx="3" fill="#c9cdd5"/><rect x="74" y="9" width="12" height="22" rx="3" fill="#c9cdd5"/>':'<circle cx="45" cy="16" r="15" fill="#3d6fd8"/><line x1="38" y1="30" x2="34" y2="40" stroke="#aaa" stroke-width="2"/><line x1="52" y1="30" x2="56" y2="40" stroke="#aaa" stroke-width="2"/>'}</svg><b>${c.n}</b><small>${done[i]!=null?(c.good?'estaba bien':'estaba mal'):'¿?'}</small>`;
+    b.onclick=()=>pick(i);w.appendChild(b)});
+    $('#pmScore').textContent=`Aciertos: ${score} / ${Object.keys(done).length}`+(Object.keys(done).length===4?(score===4?' · ¡Perfecto! 🏆':' · Repasa la regla del pitido 😉'):'')}
+  function pick(i){if(done[i]!=null)return;sel=i;const c=comps[i];const cont=c.t==='fus'?c.good:!c.good;
+    svg.innerHTML=meter(cont?'000':'1.');beep(false);if(cont){beep(true);setTimeout(()=>beep(false),900)}
+    $('#pmTxt').innerHTML=`Midiendo <b>${c.n}</b>… ${cont?'<b style="color:var(--y)">🔊 ¡Pita! (hay continuidad)</b>':'<b>Silencio: marca 1. (no hay continuidad)</b>'}`;
+    $('#pmOk').disabled=$('#pmBad').disabled=false;render()}
+  function answer(saysGood){if(sel<0)return;const c=comps[sel];const right=saysGood===c.good;done[sel]=right;if(right)score++;
+    (right?sfx.ok:sfx.bad)();toast($('#pmToast'),right?'✅ ¡Correcto!':`❌ No: ${c.t==='fus'?'en un fusible, pitar es buena señal':'en un varistor, pitar significa que está estropeado'}`,right);
+    sel=-1;$('#pmOk').disabled=$('#pmBad').disabled=true;svg.innerHTML=meter('');$('#pmTxt').textContent='Elige otro componente.';render()}
+  $('#pmOk').onclick=()=>answer(true);$('#pmBad').onclick=()=>answer(false);
+  hooks['s-polimetro']={leave:()=>beep(false)};
+  render();
+})();
+
+/* ---------- 13 · quiz ---------- */
+const QS=[
+ ['Un final de carrera:',['Funciona como un interruptor.','Es un elemento que se acciona manualmente.','Es un elemento que lo acciona el propio equipo.','No puede funcionar como un pulsador.'],2,'Se monta en partes móviles y lo acciona el propio equipo, como la puerta del microondas.'],
+ ['Un pulsador DPST tiene:',['Un polo, doble vía.','Un polo, una vía.','Dos polos, dos vías.','Doble polo, una vía.'],3,'D = double (doble) polo · S = single (una) vía.'],
+ ['En un conmutador SP4T hay:',['Cuatro polos, una vía.','Un polo, cuatro vías.','Cuatro polos, dos vías.','Dos polos, cuatro vías.'],1,'SP = un polo; 4T = cuatro vías.'],
+ ['La corriente de corte de un elemento de conmutación define:',['El número de polos y vías que tiene.','El tipo de accionamiento.','La intensidad máxima con la que puede trabajar.','La tensión máxima con la que puede trabajar.'],2,'Es la corriente máxima que pueden soportar sus contactos sin destruirse.'],
+ ['La protección contra sobrecorrientes en un equipo:',['Evita que se estropee por una tensión elevada.','Evita que el equipo se averíe por una intensidad elevada.','Se realiza con un varistor.','Se realiza con un fusible térmico.'],1,'Sobrecorriente = intensidad elevada. Se protege con fusibles.'],
+ ['El fusible se utiliza para proteger al equipo contra:',['Sobrecorrientes.','Un exceso de temperatura.','Incendios.','Sobretensiones.'],0,'Protege contra cortocircuitos y sobrecargas.'],
+ ['Para proteger un equipo contra un exceso de temperatura se utiliza:',['Un ventilador.','Un fusible.','Un fusible térmico.','Un varistor.'],2,'El termofusible se dispara al superar su temperatura.'],
+ ['Un cortocircuito produce:',['Una sobretensión.','Una sobrecorriente.','Un exceso de temperatura.','Un enfriamiento excesivo del equipo.'],1,'La unión directa de dos conductores provoca una corriente enorme.'],
+ ['El calibre de un fusible es:',['El valor en voltios.','El diámetro del cartucho.','El valor en amperios que es capaz de soportar antes de fundirse.','La sección del hilo interno.'],2,'Se indica en A o mA y va impreso en el cartucho.'],
+ ['¿Qué componente recibe el nombre de VCR?',['Un fusible térmico.','Un varistor.','Un termostato de seguridad.','Un fusible de cristal.'],1,'VCR: resistencia dependiente de la tensión, es decir, el varistor.'],
+ ['¿Qué es más habitual que falle en un circuito eléctrico?',['Fusible.','Varistor.','Resistencia.','Varistor térmico.'],0,'Es poco habitual que el varistor sea la causa; el fusible es lo primero que se funde.'],
+ ['¿Cómo se comprueba si un varistor tiene que ser sustituido?',['Midiendo su valor óhmico.','Midiendo su continuidad: si emite sonido, está estropeado.','Midiendo su continuidad: si emite sonido, está bien.','Midiendo su voltaje.'],1,'Al revés que el fusible: si el varistor pita, está mal.']];
+let qi=0,qres=[];
+function qRender(){
+  $('#qbar').innerHTML=QS.map((_,i)=>`<i class="${qres[i]===true?'ok':qres[i]===false?'bad':i===qi?'cur':''}"></i>`).join('');
+  const w=$('#qWrap');
+  if(qi>=QS.length){const s=qres.filter(Boolean).length;
+    w.innerHTML=`<div style="display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:16px"><div class="kicker">Resultado</div><div class="score">${s}/12</div><p class="sub" style="font-size:20px">${s===12?'¡Pleno! Eres un crack de las protecciones ⚡':s>=9?'¡Muy bien! Dominas la unidad 💪':s>=6?'¡Aprobado! Repasa las que fallaste 👍':'Toca repasar un poco… ¡tú puedes! 📚'}</p><div style="display:flex;gap:10px"><button class="cbtn" id="qAgain">↻ Repetir el test</button><button class="cbtn main" id="qEnd">Terminar ▶</button></div></div>`;
+    $('#qAgain').onclick=()=>{qi=0;qres=[];qRender()};$('#qEnd').onclick=()=>go(cur+1);
+    if(s>=9)confetti();return}
+  const [q,o,a,e]=QS[qi];
+  w.innerHTML=`<div class="kicker" style="color:var(--mute)">Pregunta ${qi+1} de 12</div><div class="q">${q}</div><div class="opts">${o.map((t,i)=>`<button class="opt" data-i="${i}"><span class="l">${'abcd'[i]}</span><span>${t}</span></button>`).join('')}</div><div class="expl" id="qExpl"></div><div style="margin-top:auto;display:flex;justify-content:flex-end"><button class="cbtn main" id="qNext" style="visibility:hidden">${qi===11?'Ver resultado':'Siguiente pregunta'} →</button></div>`;
+  $$('.opt',w).forEach(b=>b.onclick=()=>{const i=+b.dataset.i,ok=i===a;qres[qi]=ok;$$('.opt',w).forEach(x=>{x.disabled=true;if(+x.dataset.i===a)x.classList.add('ok')});if(!ok)b.classList.add('bad');(ok?sfx.ok:sfx.bad)();
+    const ex=$('#qExpl');ex.className='expl show'+(ok?'':' bad');ex.innerHTML=(ok?'✅ <b>¡Correcto!</b> ':'❌ <b>Casi…</b> ')+e;$('#qNext').style.visibility='visible';
+    $('#qbar').children[qi].className=ok?'ok':'bad'});
+  $('#qNext').onclick=()=>{qi++;sfx.click();qRender()};
+}
+hooks['s-quiz']={enter:()=>{if(qi>=QS.length){qi=0;qres=[]}qRender()}};
+qRender();
+
+/* ---------- 14 · final ---------- */
+hooks['s-final']={enter:()=>{const s=qres.filter(Boolean).length;$('#finScore').innerHTML=qres.length?`Tu resultado en el test: <b style="color:var(--y)">${s}/12</b>. Así queda la unidad 4:`:'Así queda la unidad 4 en un vistazo:';setTimeout(confetti,400)}};
+$('#again').onclick=()=>{qi=0;qres=[];go(0)};
+
+/* ---------- confeti ---------- */
+function confetti(){const c=$('#confetti'),x=c.getContext('2d');const P=Array.from({length:140},()=>({x:640+(Math.random()-.5)*300,y:360,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,r:Math.random()*6+4,c:['#f2d43a','#ff5a4f','#46d483','#4c8dff','#fff'][Math.random()*5|0],a:Math.random()*6}));let f=0;
+  (function fr(){x.clearRect(0,0,1280,720);P.forEach(p=>{p.vy+=.45;p.x+=p.vx;p.y+=p.vy;p.a+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});if(++f<150)requestAnimationFrame(fr);else x.clearRect(0,0,1280,720)})();sfx.ok()}
+
+/* ---------- textos de la narración ---------- */
+GUION.forEach((g,i)=>TEXTS['v'+String(i).padStart(2,'0')]=g.text);
+setCaption(TEXTS.v00);
+$('#counter').textContent=`1 / ${slides.length}`;dots.children[0].classList.add('cur');
+})();
+</script>
+</body>
+</html>
