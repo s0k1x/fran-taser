@@ -405,41 +405,6 @@ function switchDiagram(svg,P,T,state,onTap,opts={}){
   draw();
 })();
 
-/* ---------- 10 · fusible térmico ---------- */
-(function(){
-  let on=false,broken=false,temp=20,fuse='ok',kind='uso',heat=false,t=null;const svg=$('#temSvg');
-  function draw(){
-    const cur=on&&fuse==='ok'&&heat;const W=`class="w ${cur?'on':''}"`;
-    svg.innerHTML=`<path ${W} d="M20 40 H90"/>${lbl(10,28,'230 V',13,'start')}
-      <g transform="translate(90 22)"><rect width="70" height="36" rx="8" fill="${broken?'#e0362c':DK}"/><text x="35" y="23" text-anchor="middle" style="fill:#fff;font-size:12px">${broken?'AVERIADO':'termostato'}</text></g>
-      <path ${W} d="M160 40 H200"/>
-      <g transform="translate(200 24)"><rect width="74" height="32" rx="16" fill="${fuse==='ok'?'#d6d9d3':'#f6c9c5'}" stroke="${INK}" stroke-width="2.5"/><text x="37" y="21" text-anchor="middle" style="fill:${fuse==='ok'?INK:'#8f1d16'};font-size:12px;font-weight:800">${fuse==='ok'?'250 °C':'ABIERTO'}</text>${lbl(37,52,'fusible térmico',12)}</g>
-      <path ${W} d="M274 40 H340 V140"/>
-      <g transform="translate(190 150)"><path d="M-120 60 Q-120 0 -40 -10 L120 -10 Q150 -10 150 30 L150 60 Z" fill="#eef0ec" stroke="${INK}" stroke-width="3"/><path d="M-120 60 L150 60 L150 74 L-130 74 Z" fill="${temp>150?'#e0362c':temp>80?'#ef8400':'#9aa09a'}" stroke="${INK}" stroke-width="3" style="transition:fill .3s"/><rect x="40" y="-34" width="70" height="26" rx="10" fill="${DK}"/>${lbl(15,40,cur?'resistencia calentando':'resistencia',13)}</g>
-      <path ${W} d="M340 210 V240 H20"/>`;
-    $('#temFill').style.height=Math.min(100,(temp-20)/260*100)+'%';$('#temVal').textContent=Math.round(temp)+' °C';
-    $('#temOn').textContent=on?'Apagar':'Encender';
-    $('#temBreak').textContent=broken?'Reparar termostato':'Averiar termostato';
-    const rb=$('#temReset');
-    if(fuse==='open'&&kind==='man'){rb.style.display='';rb.textContent='Rearmar (botón manual)'}
-    else if(fuse==='open'&&kind==='uso'){rb.style.display='';rb.textContent='Sustituir por uno idéntico'}
-    else rb.style.display='none';
-  }
-  function step(){
-    if(on&&fuse==='ok'){if(!broken){if(temp>=200)heat=false;else if(temp<=185)heat=true}else heat=true}else heat=false;
-    temp+=heat?6:-(temp-20)*.04;
-    if(fuse==='ok'&&temp>=250){fuse='open';heat=false;sfx.pop();unlock('termo');react('cheer','¡Plancha salvada!');toast($('#temToast'),'¡El fusible térmico ha cortado a 250 °C!','ok')}
-    if(fuse==='open'&&kind==='auto'&&temp<60){fuse='ok';sfx.ok();toast($('#temToast'),'Rearme automático: ya se ha enfriado','ok')}
-    draw()}
-  hooks['s-temperatura']={enter:()=>{clearInterval(t);t=setInterval(step,120)},leave:()=>clearInterval(t)};
-  $('#temOn').onclick=()=>{on=!on;sfx.click();draw()};
-  $('#temBreak').onclick=()=>{broken=!broken;sfx.click();if(broken)toast($('#temToast'),'El termostato ya no corta: vigila la temperatura');draw()};
-  $('#temReset').onclick=()=>{if(kind==='man'&&temp>120){sfx.bad();toast($('#temToast'),'Espera a que baje la temperatura para rearmar');return}fuse='ok';if(kind==='uso')broken=false;sfx.ok();draw()};
-  $$('#temType button').forEach(b=>b.onclick=()=>{$$('#temType button').forEach(x=>x.classList.remove('on'));b.classList.add('on');kind=b.dataset.k;sfx.click();draw()});
-  ['Plancha','Cafetera','Secador de pelo','Horno','Hervidor','Tostadora'].forEach((n,i)=>{const e=document.createElement('button');e.className='ex hid';e.textContent='Aparato '+(i+1);e.onclick=()=>{if(!e.classList.contains('hid'))return;e.classList.remove('hid');e.textContent=n;tone(700+Math.random()*300,.1,'triangle',.1)};$('#temEx').appendChild(e)});
-  draw();
-})();
-
 /* ================= aparatos con cara (varistor y minijuego) ================= */
 function face(cx,cy,mood){
   const S=`stroke="${INK}" stroke-width="4.5" stroke-linecap="round" fill="none"`;let e='',m='',b='';
@@ -456,6 +421,63 @@ const DEV={
   hervidor:{n:'el hervidor',d:mood=>`<path d="M62 100 32 80 36 104 64 122" fill="#e8ecef" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M158 82 Q206 96 164 146" fill="none" stroke="${INK}" stroke-width="12" stroke-linecap="round"/><path d="M52 168 64 66 Q110 52 156 66 L168 168Z" fill="#e8ecef" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><ellipse cx="110" cy="62" rx="40" ry="9" fill="${DK}"/><rect x="44" y="164" width="132" height="14" rx="5" fill="${mood==='dead'?'#4a4f55':DK}"/>${face(110,116,mood)}`},
   radio:{n:'la radio',d:mood=>`<path d="M150 62 176 14" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><circle cx="176" cy="14" r="5" fill="${INK}"/><rect x="18" y="60" width="184" height="108" rx="18" fill="#f6d65c" stroke="${INK}" stroke-width="5"/><circle cx="66" cy="114" r="32" fill="${mood==='dead'?'#4a4f55':'#fff7d6'}" stroke="${INK}" stroke-width="4"/>${[0,1,2,3,4,5].map(i=>`<circle cx="${66+18*Math.cos(i*1.047)}" cy="${114+18*Math.sin(i*1.047)}" r="3" fill="${INK}"/>`).join('')}<circle cx="66" cy="114" r="3" fill="${INK}"/>${face(150,108,mood)}`}};
 const devSVG=(k,mood)=>DEV[k].d(mood);
+
+/* más aparatos con cara (fusible térmico y minijuego) */
+Object.assign(DEV,{
+  secador:{n:'el secador',d:mood=>`<path d="M98 128 L84 182 Q82 188 90 188 L112 188 Q118 188 118 180 L122 128Z" fill="${DK}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M146 62 L204 50 Q210 50 210 58 L210 112 Q210 120 204 120 L146 108Z" fill="#cfd3cc" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><circle cx="100" cy="86" r="56" fill="${mood==='dead'?'#4a4f55':'#e56b8a'}" stroke="${INK}" stroke-width="5"/>${face(100,84,mood)}`},
+  tostadora:{n:'la tostadora',d:mood=>`<rect x="66" y="40" width="34" height="46" rx="8" fill="#e8b46a" stroke="${INK}" stroke-width="4"/><rect x="120" y="40" width="34" height="46" rx="8" fill="#e8b46a" stroke="${INK}" stroke-width="4"/><rect x="26" y="66" width="168" height="104" rx="26" fill="${mood==='dead'?'#4a4f55':'#dfe3dd'}" stroke="${INK}" stroke-width="5"/><rect x="192" y="96" width="16" height="10" rx="3" fill="${DK}"/><rect x="40" y="166" width="140" height="12" rx="5" fill="${DK}"/>${face(110,116,mood)}`},
+  cafetera:{n:'la cafetera',d:mood=>`<path d="M40 26 H180 Q188 26 188 34 V176 H40 Z" fill="${mood==='dead'?'#4a4f55':DK}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><rect x="40" y="26" width="148" height="66" rx="10" fill="${mood==='dead'?'#4a4f55':'#f2c200'}" stroke="${INK}" stroke-width="5"/><path d="M70 104 H150 L144 166 Q110 174 76 166Z" fill="#cfe8f3" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M76 136 H144 L142 164 Q110 171 78 164Z" fill="#6b3b1f"/><path d="M150 112 Q170 120 150 146" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><rect x="32" y="172" width="164" height="12" rx="5" fill="${INK}"/>${face(114,60,mood)}`}
+});
+
+/* ---------- 10 · fusible térmico ---------- */
+(function(){
+  const TD={plancha:{n:'Plancha',set:200,fuse:240},cafetera:{n:'Cafetera',set:150,fuse:184},secador:{n:'Secador de pelo',set:100,fuse:130},tostadora:{n:'Tostadora',set:180,fuse:216},hervidor:{n:'Hervidor',set:105,fuse:152}};
+  const KIND={uso:'De un solo uso: se funde y hay que cambiarlo por otro idéntico.',auto:'Rearme automático: vuelve a conectar solo cuando se enfría.',man:'Rearme manual: hay que pulsar su botón cuando se ha enfriado.'};
+  let dev='plancha',on=false,broken=false,temp=20,fuse='ok',kind='uso',heat=false,t=null;const svg=$('#temSvg');
+  const D=()=>TD[dev],TMAX=()=>D().fuse+40,pct=v=>Math.max(0,Math.min(1,(v-20)/(TMAX()-20)));
+  const dv=$('#temDev');
+  Object.entries(TD).forEach(([k,v])=>{const b=document.createElement('button');b.textContent=v.n;b.dataset.d=k;if(k===dev)b.classList.add('on');b.onclick=()=>{if(k===dev)return;dev=k;on=false;broken=false;temp=20;fuse='ok';heat=false;$$('button',dv).forEach(x=>x.classList.toggle('on',x===b));sfx.click();draw()};dv.appendChild(b)});
+  function mood(){if(fuse==='open')return 'happy';if(temp>D().set+12)return 'scared';if(on&&temp>D().set-25)return 'worried';return 'ok'}
+  function draw(){
+    const d=D(),cur=on&&fuse==='ok'&&heat,W=`class="w ${cur?'on':''}"`,hot=pct(temp);
+    const waves=cur?[0,1,2].map(i=>`<path d="M${182+i*20} 86 q-6 -8 0 -16 t0 -16" fill="none" stroke="#ef8400" stroke-width="3" stroke-linecap="round" opacity="${.35+hot*.6}"/>`).join(''):'';
+    svg.innerHTML=`<text x="14" y="45" style="font-size:16px;font-weight:800;fill:${INK}">L</text><text x="14" y="176" style="font-size:16px;font-weight:800;fill:${INK}">N</text>${lbl(40,28,'230 V',13,'start')}
+      <path ${W} d="M30 40 H86"/>
+      <g transform="translate(86 22)"><rect width="78" height="36" rx="8" fill="${broken?'#e0362c':DK}"/><text x="39" y="23" text-anchor="middle" style="fill:#fff;font-size:12px">${broken?'AVERIADO':'termostato'}</text>${lbl(39,52,`corta a ${d.set} °C`,12)}</g>
+      <path ${W} d="M164 40 H200"/>
+      <g transform="translate(200 24)"><rect width="78" height="32" rx="16" fill="${fuse==='ok'?'#d6d9d3':'#f6c9c5'}" stroke="${INK}" stroke-width="2.5"/><text x="39" y="21" text-anchor="middle" style="fill:${fuse==='ok'?INK:'#8f1d16'};font-size:12px;font-weight:800">${fuse==='ok'?d.fuse+' °C':'ABIERTO'}</text>${lbl(39,50,'fusible térmico',12)}</g>
+      <path ${W} d="M278 40 H350 V150 H300"/>
+      <path ${W} d="M150 170 H30"/>
+      <ellipse cx="225" cy="226" rx="${60+hot*20}" ry="9" fill="#ef8400" opacity="${hot*.55}"/>
+      <g transform="translate(150 95) scale(.68)">${devSVG(dev,mood())}</g>${waves}`;
+    $('#temFill').style.height=`calc(${pct(temp)*100}% - ${pct(temp)*12}px)`;
+    $('#temMkF').style.bottom=`calc(6px + ${pct(d.fuse)*100}% - ${pct(d.fuse)*12}px)`;$('#temMkFt').textContent=d.fuse+' °C';
+    $('#temMkS').style.bottom=`calc(6px + ${pct(d.set)*100}% - ${pct(d.set)*12}px)`;$('#temMkSt').textContent=d.set+' °C';
+    $('#temVal').textContent=Math.round(temp)+' °C';
+    $('#temTitle').textContent=d.n;
+    $('#temOn').textContent=on?'Apagar':'Encender';$('#temOn').classList.toggle('main',!on);
+    $('#temBreak').textContent=broken?'Reparar termostato':'Averiar termostato';
+    $('#temKind').textContent=KIND[kind];
+    $('#temData').innerHTML=`Este fusible térmico: <b>${d.fuse} °C · 250 V · 10 A</b>. El termostato normal corta antes, a ${d.set} °C.`;
+    const rb=$('#temReset');
+    if(fuse==='open'){rb.style.visibility='visible';rb.disabled=kind==='auto';rb.textContent=kind==='uso'?'Cambiar por uno idéntico':kind==='man'?'Pulsar el botón de rearme':'Esperando a que se enfríe…'}
+    else rb.style.visibility='hidden';
+  }
+  function step(){
+    const d=D();
+    if(on&&fuse==='ok'){if(!broken){if(temp>=d.set)heat=false;else if(temp<=d.set-15)heat=true}else heat=true}else heat=false;
+    temp+=heat?(d.fuse-20)/40:-(temp-20)*.04;
+    if(fuse==='ok'&&temp>=d.fuse){fuse='open';heat=false;sfx.pop();unlock('termo');react('cheer',`¡${d.n} salvada!`.replace('Secador de pelo salvada','Secador salvado').replace('Hervidor salvada','Hervidor salvado'));toast($('#temToast'),`¡El fusible térmico ha cortado a ${d.fuse} °C!`,'ok')}
+    if(fuse==='open'&&kind==='auto'&&temp<d.set-40){fuse='ok';sfx.ok();toast($('#temToast'),'Rearme automático: ya se ha enfriado','ok')}
+    draw()}
+  hooks['s-temperatura']={enter:()=>{clearInterval(t);t=setInterval(step,120)},leave:()=>clearInterval(t)};
+  $('#temOn').onclick=()=>{on=!on;sfx.click();draw()};
+  $('#temBreak').onclick=()=>{broken=!broken;sfx.click();if(broken)toast($('#temToast'),'El termostato ya no corta: vigila la temperatura');draw()};
+  $('#temReset').onclick=()=>{if(kind==='auto')return;if(kind==='man'&&temp>D().set-40){sfx.bad();toast($('#temToast'),'Espera a que baje la temperatura para rearmar');return}fuse='ok';if(kind==='uso')broken=false;sfx.ok();toast($('#temToast'),kind==='uso'?'Fusible nuevo, idéntico al original':'Rearmado','ok');draw()};
+  $$('#temType button').forEach(b=>b.onclick=()=>{$$('#temType button').forEach(x=>x.classList.remove('on'));b.classList.add('on');kind=b.dataset.k;sfx.click();draw()});
+  draw();
+})();
+
 
 /* ---------- 11 · varistor ---------- */
 (function(){

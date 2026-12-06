@@ -224,6 +224,21 @@ h2{font:800 40px/1.05 var(--font);font-stretch:112%;letter-spacing:-.02em;text-w
 @keyframes spin{to{transform:rotate(360deg)}}
 .thermo{width:34px;height:220px;border-radius:17px;background:var(--well);box-shadow:inset 0 0 0 2px var(--line);position:relative}
 .thermo i{position:absolute;left:6px;right:6px;bottom:6px;border-radius:12px;background:linear-gradient(to top,var(--orange),var(--red));transition:height .25s linear}
+
+/* fusible térmico */
+#s-temperatura .panel>*{flex-shrink:0}
+.tmeter{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:92px;padding-left:4px}
+.tmeter .thermo{flex:1;height:auto;min-height:150px}
+.tmeter>b{white-space:nowrap;font:800 20px var(--font);font-variant-numeric:tabular-nums}
+.thermo .mk{position:absolute;left:-8px;right:-8px;height:0;border-top:3px solid var(--ink)}
+.thermo .mk b{position:absolute;left:calc(100% + 4px);top:-10px;font:700 12px var(--font);white-space:nowrap;padding:1px 5px;border-radius:5px;color:#fff}
+.thermo .mk.fuse{border-color:var(--red)}.thermo .mk.fuse b{background:var(--red)}
+.thermo .mk.set{border-color:var(--green);border-top-style:dashed}.thermo .mk.set b{background:var(--green)}
+.tbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tseg button{padding:0 4px;font-size:13.5px;white-space:nowrap}
+#temToast{top:auto;bottom:12px}
+#temDev button{height:36px;font-size:14px;padding:0 12px}
 .examples{display:flex;gap:6px;flex-wrap:wrap}
 .ex{height:34px;padding:0 12px;border-radius:9px;background:var(--well);box-shadow:inset 0 0 0 1.5px var(--line);font:700 14px var(--font)}
 .ex.hid{color:var(--ink3);background:transparent;box-shadow:inset 0 0 0 1.5px #b9beb6;border:0}
@@ -545,24 +560,27 @@ h2{font:800 40px/1.05 var(--font);font-stretch:112%;letter-spacing:-.02em;text-w
       <h2>Fusible térmico</h2>
       <p class="lead">Va soldado <b>en serie</b> y corta cuando se supera su temperatura. No sustituye al fusible de sobrecorriente: los dos se suman.</p>
       <div class="row">
-        <div class="panel" style="flex:1.35;display:flex;gap:16px;align-items:center">
+        <div class="panel" id="temCard" style="flex:1.45;display:flex;flex-direction:column;gap:10px">
           <div class="toast" id="temToast"></div>
-          <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
-            <div class="thermo"><i id="temFill"></i></div>
-            <b id="temVal" style="white-space:nowrap;font:800 22px var(--font);font-variant-numeric:tabular-nums">20 °C</b>
+          <div class="seg" id="temDev" style="margin:0" aria-label="Elige el aparato"></div>
+          <div style="flex:1;display:flex;gap:14px;align-items:stretch;min-height:0">
+            <div class="tmeter">
+              <div class="thermo"><i id="temFill"></i><span class="mk fuse" id="temMkF"><b id="temMkFt"></b></span><span class="mk set" id="temMkS"><b id="temMkSt"></b></span></div>
+              <b id="temVal">20 °C</b>
+            </div>
+            <svg viewBox="0 0 380 250" width="100%" style="flex:1;min-height:0" id="temSvg"></svg>
           </div>
-          <svg viewBox="0 0 380 250" width="100%" height="250" id="temSvg"></svg>
         </div>
-        <div class="panel" style="flex:1;display:flex;flex-direction:column;gap:10px">
-          <h3>Plancha con termostato</h3>
-          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn main" id="temOn">Encender</button><button class="btn danger" id="temBreak">Averiar termostato</button></div>
-          <div class="seg" id="temType" style="margin:0">
+        <div class="panel" style="flex:1;display:flex;flex-direction:column;gap:12px">
+          <h3 id="temTitle">Plancha</h3>
+          <div class="tbtns"><button class="btn main" id="temOn">Encender</button><button class="btn danger" id="temBreak">Averiar termostato</button></div>
+          <p style="font-size:15px;margin:0"><b>Tipo de fusible térmico</b></p>
+          <div class="seg tseg" id="temType" style="margin:0">
             <button class="on" data-k="uso">Un solo uso</button><button data-k="auto">Rearme auto</button><button data-k="man">Rearme manual</button>
           </div>
-          <button class="btn" id="temReset" style="display:none"></button>
-          <p style="font-size:15px">Datos: <b>temperatura, tensión y corriente</b>, por ejemplo 250 °C · 250 V · 10 A.</p>
-          <p style="font-size:15px;margin:0"><b>Actividad:</b> descubre aparatos que lo llevan.</p>
-          <div class="examples" id="temEx"></div>
+          <p id="temKind" style="font-size:15px;margin:0;min-height:42px"></p>
+          <button class="btn main" id="temReset" style="visibility:hidden">Rearmar</button>
+          <p id="temData" style="font-size:15px;margin-top:auto"></p>
         </div>
       </div>
     </div>
