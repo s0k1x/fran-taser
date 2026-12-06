@@ -117,6 +117,10 @@ body.intro #hud{opacity:0;pointer-events:none}
 .slide.on .content>*:nth-child(4){animation-delay:.13s}
 .slide.on .content>*:nth-child(5){animation-delay:.16s}
 @keyframes rise{from{opacity:0;transform:translateY(12px);filter:blur(3px)}}
+/* aparición al ritmo de la voz: Chispa "coloca" cada bloque */
+.rv-hide{opacity:0!important;transform:translateY(-16px) scale(1.03)!important;pointer-events:none!important}
+.rv-in{animation:place .52s var(--ease-out) both!important}
+@keyframes place{0%{opacity:0;transform:translateY(-18px) scale(1.04)}55%{opacity:1;transform:translateY(2px) scale(.995)}100%{opacity:1;transform:none}}
 h1,h2,h3{margin:0;color:var(--ink)}
 h2{font:800 40px/1.05 var(--font);font-stretch:112%;letter-spacing:-.02em;text-wrap:balance}
 .lead{margin:8px 0 14px;font:400 19px/1.4 var(--font);color:var(--ink2);max-width:66ch;text-wrap:pretty}
