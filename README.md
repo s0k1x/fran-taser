@@ -7,7 +7,7 @@ Sírvela con cualquier servidor estático (o GitHub Pages) y abre `index.html`. 
 
 - Flechas del teclado o los botones de abajo: cambiar de diapositiva · **Espacio**: pausar la voz
 - Toca los agujeros del cable de arriba para saltar a cualquier diapositiva
-- **CC**: subtítulos · **1×**: velocidad de la voz · altavoz: efectos de sonido · pantalla completa
+- **CC**: subtítulos · **1×**: velocidad de la voz · altavoz: efectos de sonido · nota musical: música de fondo · pantalla completa
 - Arriba a la derecha: puntos acumulados y lista de logros
 
 ## Qué hay dentro
@@ -18,4 +18,5 @@ Sírvela con cualquier servidor estático (o GitHub Pages) y abre `index.html`. 
 
 ## Archivos
 - `index.html`: estructura y estilos · `app.js`: lógica · `guion.js` / `guion.json`: texto de la narración
+- Música de fondo: ambiente tranquilo generado en directo con Web Audio (sin archivos), muy bajito y aún más bajo mientras habla Chispa
 - `assets/v00–v15.mp3`: narraciones con voz masculina (Higgsfield) · `assets/fonts/`: Archivo, autoalojada

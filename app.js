@@ -133,6 +133,28 @@ $('#speed').onclick=e=>{speed=speed===1?1.15:speed===1.15?1.3:speed===1.3?.9:1;a
 const SPK='<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>';
 const muteIc=$('#muteIc');const setMute=()=>{muteIc.innerHTML=SPK+(sfxOn?'<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>':'<path d="M16 9.5l5 5M21 9.5l-5 5"/>');$('#mute').classList.toggle('off',!sfxOn);$('#mute').setAttribute('aria-pressed',!sfxOn)};setMute();
 $('#mute').onclick=()=>{sfxOn=!sfxOn;setMute();beep(false)};
+/* ---- música de fondo: ambiente tranquilo generado con Web Audio, muy bajito ---- */
+const BGM={on:true,bus:null,timer:null,next:0,step:0,
+  CH:[[48,55,64,71],[45,52,60,67],[41,48,57,64],[43,50,59,62]],/* Cmaj7 · Am7 · Fmaj7 · G6 */
+  PENT:[72,74,76,79,81,84],BAR:8};
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function bgmLevel(){return audio.paused?.055:.03}/* baja cuando habla Chispa */
+function bgmInit(){if(BGM.bus)return;const c=ac(),bus=c.createGain(),lp=c.createBiquadFilter(),dl=c.createDelay(),fb=c.createGain(),wet=c.createGain();
+  bus.gain.value=0;lp.type='lowpass';lp.frequency.value=1400;dl.delayTime.value=.42;fb.gain.value=.35;wet.gain.value=.3;
+  lp.connect(bus);lp.connect(dl);dl.connect(fb).connect(dl);dl.connect(wet).connect(bus);bus.connect(c.destination);BGM.bus=bus;BGM.in=lp}
+function bgmPad(m,t,d){const c=AC;[-4,4].forEach(det=>{const o=c.createOscillator(),g=c.createGain();o.type='triangle';o.frequency.value=mtof(m);o.detune.value=det;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+2.5);g.gain.setValueAtTime(.05,t+d-1);g.gain.linearRampToValueAtTime(0,t+d+1.5);
+  o.connect(g).connect(BGM.in);o.start(t);o.stop(t+d+1.6)})}
+function bgmBell(m,t){const c=AC,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=mtof(m);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.06,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+2.8);o.connect(g).connect(BGM.in);o.start(t);o.stop(t+3)}
+function bgmTick(){const c=AC;while(BGM.next<c.currentTime+1.5){const t=BGM.next,ch=BGM.CH[BGM.step%4];
+    ch.forEach(m=>bgmPad(m,t,BGM.BAR));for(let b=0;b<BGM.BAR;b+=2){if(Math.random()<.55)bgmBell(rnd(BGM.PENT),t+b+Math.random()*.6)}
+    BGM.step++;BGM.next+=BGM.BAR}
+  BGM.bus.gain.setTargetAtTime(BGM.on?bgmLevel():0,c.currentTime,.8)}
+function bgmStart(){if(!BGM.on||BGM.timer)return;bgmInit();BGM.next=Math.max(BGM.next,AC.currentTime+.1);bgmTick();BGM.timer=setInterval(bgmTick,500)}
+function bgmStop(){if(!BGM.timer)return;BGM.bus.gain.setTargetAtTime(0,AC.currentTime,.4);setTimeout(()=>{if(!BGM.on){clearInterval(BGM.timer);BGM.timer=null}},1500)}
+const musicIc=$('#musicIc');const setMusic=()=>{musicIc.innerHTML='<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>'+(BGM.on?'':'<path d="M3 3l18 18"/>');$('#music').classList.toggle('off',!BGM.on);$('#music').setAttribute('aria-pressed',BGM.on)};setMusic();
+$('#music').onclick=()=>{BGM.on=!BGM.on;setMusic();if(BGM.on){if(started)bgmStart()}else bgmStop()};
 $('#fs').onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()};
 
 /* ================= aparición sincronizada con la voz ================= */
@@ -204,7 +226,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;
 const sBtn=$('#startBtn');
 function startWait(){sBtn.classList.add('wait');sBtn.classList.remove('ready');$('#startIc').innerHTML='<path d="M8 5.5v13l10.5-6.5z"/>';$('#startTx').textContent='Empezar la clase';$('#startSub').textContent='Escucha a Chispa o pulsa ya para ir al índice'}
 function startReady(){sBtn.classList.remove('wait');sBtn.classList.add('ready');$('#startTx').textContent='Empezar la clase';$('#startSub').textContent='¡Ahora! Pulsa para ver el índice'}
-function start(){if(started)return;started=true;document.body.classList.add('started');document.body.classList.remove('intro');startWait();ac();if(location.protocol!=='file:')setupAnalyser();speak('v00');setCaption(TEXTS.v00);setTimeout(()=>unlock('start'),600);quip('¡Vamos allá!')}
+function start(){if(started)return;started=true;document.body.classList.add('started');document.body.classList.remove('intro');startWait();ac();if(location.protocol!=='file:')setupAnalyser();speak('v00');setCaption(TEXTS.v00);bgmStart();setTimeout(()=>unlock('start'),600);quip('¡Vamos allá!')}
 hooks['s-intro']={enter:()=>{if(started)startWait()}};
 sBtn.onclick=()=>{if(!started)start();else{sfx.click();go(1)}};
 
