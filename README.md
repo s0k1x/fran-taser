@@ -1,22 +1,31 @@
-# Elementos de conmutación y protecciones · con Chispa
+# Excedente · lote de informática usada en Algeciras
 
-Presentación interactiva de la **Unidad 4** (pulsadores, interruptores, conmutadores, polos y vías, circuitos básicos, fusibles, fusibles térmicos y varistores), pensada para proyectarla en clase. Toda la presentación es una **protoboard**: raíl rojo arriba, raíl azul abajo y un cable que avanza de agujero en agujero para marcar el progreso. La presenta **Chispa**, un chico de pelo rizado con sudadera negra y pantalón cargo (dibujado en SVG a partir del diseño de `diseno/`) que parpadea, mueve la boca con la voz, gesticula y reacciona a lo que pasa.
+Web profesional de una página para vender a empresas (talleres, recuperadores de metales, compraventas y gestores RAEE) un lote de material informático usado al precio mínimo.
 
-## Cómo verla
-Sírvela con cualquier servidor estático (o GitHub Pages) y abre `index.html`. Pulsa el botón rojo para empezar.
+## Abrirla
+Es estática: sirve la raíz del repositorio con cualquier servidor (o GitHub Pages) y abre `index.html`.
 
-- Flechas del teclado o los botones de abajo: cambiar de diapositiva · **Espacio**: pausar la voz
-- Toca los agujeros del cable de arriba para saltar a cualquier diapositiva
-- **CC**: subtítulos · **1×**: velocidad de la voz · altavoz: efectos de sonido · nota musical: música de fondo · pantalla completa
-- Arriba a la derecha: puntos acumulados y lista de logros
+## Lo que tienes que rellenar
+Al final de `index.html`, en el bloque **EDITA AQUÍ**:
+- `CONTACTO.whatsapp`: tu número con prefijo, sin espacios ni `+` (p. ej. `34611222333`)
+- `CONTACTO.email`: tu correo
+- En cada categoría del `LOTE`: `cantidad` (p. ej. `"14 uds"`, `"≈ 30 kg"`) y `probado: true` si funciona
 
-## Qué hay dentro
-- 16 diapositivas con simuladores: pulsador o interruptor, final de carrera, tipos de interruptor, polos y vías (SPST…DP3T), corriente de corte, SPST/SPDT/SP3T con mando, lámpara conmutada, motores con inversión de giro, fusible con recambio, fusible térmico, varistor y polímetro.
-- Minijuego **«Salva el aparato»**: un aparato tiene un problema y muestra un dibujo (chispa, enchufe, llama o rayo). Pulsa la protección con el mismo dibujo (teclas 1, 2, 3). Tres rondas de práctica guiada y después cada vez más rápido, con combos y niveles.
-- Test final con las 12 preguntas de «Evalúo mis conocimientos», con tiempo, bonus por velocidad y rachas ×2.
-- Puntos, 15 logros y rango final.
+Hasta que pongas WhatsApp o correo, los botones de enviar no aparecen y el comprador copia el mensaje.
+
+## Qué tiene
+- Barra superior con estado del lote y cabecera fija con menú móvil.
+- Portada con foto, ficha del lote (EXC-2612) y garantías clave.
+- Catálogo de 12 categorías con foto, buscador, filtros por uso (reutilizar, metales, RAEE) y botón «Me interesa». Lo marcado se recuerda en el navegador del comprador.
+- Bloque «Lote completo» que marca todo y lleva a la oferta.
+- Para quién (con atajo al filtro de cada tipo de comprador), garantías, proceso en 4 pasos y preguntas frecuentes.
+- Formulario de oferta con validación y **vista previa en vivo** del mensaje; se envía por WhatsApp o correo desde el dispositivo del comprador. No guarda datos ni usa cookies.
+- SEO: descripción, Open Graph y datos estructurados (schema.org).
+
+## Imágenes
+Generadas con Canva y marcadas como ilustrativas (`img/`, miniaturas en `img/cat/`). Sustitúyelas por fotos reales del lote con el mismo nombre de archivo cuando las tengas.
 
 ## Archivos
-- `index.html`: estructura y estilos · `app.js`: lógica · `guion.js` / `guion.json`: texto de la narración
-- Música de fondo: ambiente tranquilo generado en directo con Web Audio (sin archivos), muy bajito y aún más bajo mientras habla Chispa
-- `assets/v00–v15.mp3`: narraciones con voz masculina (Higgsfield) · `assets/fonts/`: Archivo, autoalojada
+- `index.html`: página completa · `img/`, `fonts/`: recursos
+- `COMPRADORES.md`: a quién ofrecer el lote, con teléfonos, fuentes y un mensaje listo para mandar
+- `protoboard/`: la presentación anterior «Conmutación y protecciones con Chispa», intacta

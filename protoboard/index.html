@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Conmutación y protecciones</title>
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* VOICE  everyday learning, projected in class: energetic but legible from the back row
+   IDEA   the whole deck is a breadboard: rails top and bottom, a jumper wire tracks progress, simulators are plugged-in modules
+   PICTURE the live simulator of each slide, large; Chispa stands on the board at the left
+   COLOUR white plastic board, ink; rail red and blue; jumper colours mark the sections (yellow, green, red, blue); current flows in orange
+   TYPE   Archivo expanded 800 for headings (silkscreen voice), Archivo 400-700 for text
+   LAYOUT 1280x720 stage scaled to fit: top rail with progress wire, left column Chispa, right column content, bottom rail with controls and captions */
+@font-face{font-family:'Archivo';font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(assets/fonts/archivo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Archivo';font-style:normal;font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(assets/fonts/archivo-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{color-scheme:light;
+  --board:#eceee9;--rail:#f8f9f6;--panel:#ffffff;--well:#f2f3ef;--line:#dcdfd8;
+  --ink:#15181c;--ink2:#474e56;--ink3:#5c636a;
+  --red:#e0362c;--blue:#2160d4;--yellow:#f2c200;--green:#14904c;--orange:#ef8400;
+  --sec:var(--ink);
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-io:cubic-bezier(.77,0,.175,1);
+  --sh:0 1px 2px rgba(21,24,28,.07),0 12px 28px -16px rgba(21,24,28,.32);
+  --font:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none}
+img,svg{-webkit-user-drag:none;user-drag:none}
+body{background:#d9dcd5;overflow:hidden;font:400 18px/1.45 var(--font);color:var(--ink);-webkit-font-smoothing:antialiased}
+::selection{background:var(--yellow);color:var(--ink)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:8px}
+svg{display:block;overflow:visible}
+svg text{font-family:var(--font);font-weight:600;fill:var(--ink2)}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ic.fill{fill:currentColor;stroke:none}
+
+/* ---------- escenario: la protoboard ---------- */
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center;overflow:hidden;background-color:var(--board);
+  background-image:radial-gradient(circle,rgba(40,48,40,.20) 0 1.6px,transparent 2.2px);background-size:24px 24px;background-position:12px 64px;border-radius:6px}
+.rail{position:absolute;left:0;right:0;z-index:8;background:var(--rail);display:flex;align-items:center;padding:0 20px;gap:14px}
+#top{top:0;height:56px;box-shadow:inset 0 -3px 0 var(--red)}
+#bot{bottom:0;height:76px;box-shadow:inset 0 3px 0 var(--blue)}
+.rail .sign{position:absolute;left:6px;font:800 13px var(--font);line-height:1}
+#top .sign{bottom:6px;color:var(--red)}#bot .sign{top:7px;color:var(--blue)}
+.brand{width:260px;overflow:hidden;text-overflow:ellipsis;font:800 15px/1.1 var(--font);font-stretch:110%;letter-spacing:-.01em;white-space:nowrap;padding-left:8px}
+.brand small{display:block;overflow:hidden;text-overflow:ellipsis;font:500 12px var(--font);font-stretch:100%;color:var(--ink3);letter-spacing:0}
+#track{flex:1;height:56px;display:flex;justify-content:center}
+#track svg{height:56px}
+.st{cursor:pointer}
+.st rect{fill:#3a4047;transition:fill .15s ease}
+.st:hover rect{fill:var(--orange)}
+.chip{height:36px;padding:0 12px;border-radius:10px;background:var(--panel);box-shadow:var(--sh);display:inline-flex;align-items:center;gap:7px;font:700 15px var(--font);font-variant-numeric:tabular-nums;white-space:nowrap;transition:transform .16s var(--ease-out)}
+.chip:active{transform:scale(.97)}
+.chip .ic{width:18px;height:18px}
+.chip.bump{animation:bump .42s var(--ease-out)}
+@keyframes bump{30%{transform:scale(1.14)}}
+body.intro #hud{opacity:0;pointer-events:none}
+#hud{display:flex;gap:8px;transition:opacity .3s ease}
+
+/* controles */
+.ctl{height:44px;min-width:44px;padding:0 12px;border-radius:12px;background:var(--panel);box-shadow:var(--sh);display:inline-flex;align-items:center;justify-content:center;gap:6px;font:700 15px var(--font);transition:transform .16s var(--ease-out),background-color .15s ease,color .15s ease}
+.ctl:active{transform:scale(.97)}
+.ctl.off{color:var(--ink3)}
+#play{width:52px;height:52px;flex:none;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 3px 0 #a5241c,0 10px 18px -10px rgba(160,30,20,.7);transition:transform .12s var(--ease-out),box-shadow .12s var(--ease-out)}
+#play:active{transform:translateY(2px);box-shadow:0 1px 0 #a5241c}
+#caption{flex:1;height:56px;display:flex;align-items:center;font:500 19px/1.3 var(--font);color:var(--ink3);overflow:hidden;padding:0 8px;transition:opacity .2s ease}
+#caption .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#caption .said{color:var(--ink)}
+#caption.hide{opacity:0}
+#counter{font:700 14px var(--font);color:var(--ink3);font-variant-numeric:tabular-nums;width:48px;text-align:right}
+
+/* ---------- Chispa ---------- */
+#presenter{position:absolute;left:0;top:56px;bottom:76px;width:310px;z-index:5;pointer-events:none}
+#shadow{position:absolute;left:62px;bottom:12px;width:196px;height:20px;border-radius:50%;background:rgba(21,24,28,.15)}
+#chispa{position:absolute;left:22px;bottom:14px;width:270px;height:478px}
+#chispa svg{width:100%;height:100%;pointer-events:auto;cursor:pointer}
+#chispa .body{animation:breathe 3.4s ease-in-out infinite;transform-origin:100px 330px}
+@keyframes breathe{50%{transform:scale(1.01,.99)}}
+#chispa .armL,#chispa .armR,#chispa .head,#chispa .hair{transition:transform .42s var(--ease-out)}
+#chispa .hair{transform-origin:104px 46px}
+.ch.point .armR{transform:rotate(-128deg)}
+.ch.open .armL{transform:rotate(36deg)}.ch.open .armR{transform:rotate(-36deg)}
+.ch.up1 .armR{transform:rotate(-150deg)}.ch.up1 .head{transform:rotate(4deg)}
+.ch.think .armR{transform:rotate(-160deg)}.ch.think .head{transform:rotate(-7deg)}
+.ch.wave .armR{animation:wv .42s ease-in-out infinite alternate}
+@keyframes wv{from{transform:rotate(-150deg)}to{transform:rotate(-114deg)}}
+.ch.cheer .armL{animation:cl .32s ease-in-out infinite alternate}
+.ch.cheer .armR{animation:cr .32s ease-in-out infinite alternate}
+@keyframes cl{from{transform:rotate(140deg)}to{transform:rotate(168deg)}}
+@keyframes cr{from{transform:rotate(-140deg)}to{transform:rotate(-168deg)}}
+.ch.cheer svg{animation:hop .4s var(--ease-io) infinite alternate}
+@keyframes hop{to{transform:translateY(-20px)}}
+.ch.scared .armL{transform:rotate(150deg)}.ch.scared .armR{transform:rotate(-150deg)}
+.ch.scared svg,.ch.zapped svg{animation:shiver .07s linear infinite}
+@keyframes shiver{0%{transform:translateX(-2px)}100%{transform:translateX(2px)}}
+.ch.zapped .armL{transform:rotate(120deg)}.ch.zapped .armR{transform:rotate(-120deg)}
+.ch.zapped .hair,.ch.scared .hair{transform:scaleY(1.2)}
+.ch .zap{opacity:0}.ch.zapped .zap{opacity:1;animation:zf .12s steps(2) infinite}
+@keyframes zf{50%{opacity:.2}}
+.ch .m-o{display:none}
+.ch.scared .m-o,.ch.zapped .m-o{display:block}
+.ch.scared .m-smile,.ch.scared .m-open,.ch.zapped .m-smile,.ch.zapped .m-open{display:none}
+.ch .eyes{animation:blink 4.6s infinite;transform-origin:104px 66px}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97.5%{transform:scaleY(.12)}}
+.ch.scared .eyes,.ch.zapped .eyes{transform:scale(1.14);animation:none}
+#quip{position:absolute;left:16px;top:6px;z-index:7;max-width:290px;padding:10px 16px;border-radius:16px;background:var(--panel);color:var(--ink);box-shadow:0 0 0 3px var(--ink),0 14px 24px -14px rgba(0,0,0,.5);font:800 18px/1.2 var(--font);font-stretch:105%;white-space:nowrap;opacity:0;transform:translateY(6px) scale(.96);transform-origin:110px 100%;transition:opacity .18s ease,transform .22s var(--ease-out);pointer-events:none}
+#quip.show{opacity:1;transform:none}
+
+/* ---------- diapositivas ---------- */
+.slide{position:absolute;left:0;right:0;top:56px;bottom:76px;visibility:hidden;opacity:0;transition:opacity .16s ease,visibility 0s linear .16s}
+.slide.on{visibility:visible;opacity:1;transition:opacity .2s ease}
+.content{position:absolute;left:318px;right:28px;top:20px;bottom:18px;display:flex;flex-direction:column}
+.slide.on .content>*{animation:rise .42s var(--ease-out) both}
+.slide.on .content>*:nth-child(2){animation-delay:.04s}
+.slide.on .content>*:nth-child(3){animation-delay:.09s}
+.slide.on .content>*:nth-child(4){animation-delay:.13s}
+.slide.on .content>*:nth-child(5){animation-delay:.16s}
+@keyframes rise{from{opacity:0;transform:translateY(12px);filter:blur(3px)}}
+/* aparición al ritmo de la voz: Chispa "coloca" cada bloque */
+.rv-hide{opacity:0!important;transform:translateY(-16px) scale(1.03)!important;pointer-events:none!important}
+.rv-in{animation:place .52s var(--ease-out) both!important}
+@keyframes place{0%{opacity:0;transform:translateY(-18px) scale(1.04)}55%{opacity:1;transform:translateY(2px) scale(.995)}100%{opacity:1;transform:none}}
+h1,h2,h3{margin:0;color:var(--ink)}
+h2{font:800 40px/1.05 var(--font);font-stretch:112%;letter-spacing:-.02em;text-wrap:balance}
+.lead{margin:8px 0 14px;font:400 19px/1.4 var(--font);color:var(--ink2);max-width:66ch;text-wrap:pretty}
+.lead b,.panel p b{color:var(--ink);font-weight:700}
+.row{display:flex;gap:16px;flex:1;min-height:0}
+.panel{background:var(--panel);border-radius:14px;box-shadow:var(--sh);padding:16px 18px;position:relative}
+.panel h3{font:750 20px/1.2 var(--font);font-stretch:104%;letter-spacing:-.01em;margin-bottom:6px}
+.panel p{margin:0;font:400 17px/1.4 var(--font);color:var(--ink2)}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:7px;background:var(--well);font:700 13px var(--font);color:var(--ink2);vertical-align:3px;margin-left:6px}
+.try{display:inline-flex;align-items:center;gap:8px;font:700 15px var(--font);color:var(--ink);margin:2px 0 4px}
+.try::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px rgba(239,132,0,.22)}
+
+.btn{height:44px;padding:0 16px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1.5px var(--line);font:700 16px var(--font);display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .16s var(--ease-out),background-color .15s ease;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn.main{background:var(--ink);color:#fff;box-shadow:none}
+.btn.danger{background:#fde7e5;box-shadow:inset 0 0 0 1.5px #f3b4ae;color:#8f1d16}
+.btn:disabled{opacity:.4}
+@media (hover:hover) and (pointer:fine){.btn:hover{background:#e8eae5}.btn.main:hover{background:#2b3037}.btn.danger:hover{background:#fbd9d6}.ctl:hover{background:#f1f2ee}}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.seg button{height:40px;padding:0 14px;border-radius:10px;background:var(--panel);box-shadow:var(--sh);font:700 15px var(--font);transition:transform .16s var(--ease-out),background-color .15s ease,color .15s ease}
+.seg button:active{transform:scale(.97)}
+.seg button.on{background:var(--ink);color:#fff}
+.w{fill:none;stroke:#a7ada6;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s ease}
+.w.on{stroke:var(--orange);stroke-dasharray:10 8;animation:flow .5s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-18}}
+.bulb .g{fill:#eef0ec;stroke:#8d938c;stroke-width:3;transition:fill .2s ease,stroke .2s ease}
+.bulb .h{fill:#ffd23a;opacity:0;transition:opacity .2s ease}
+.bulb .f{stroke:#8d938c}
+.bulb.on .g{fill:#ffe46e;stroke:#d39a00}.bulb.on .h{opacity:.45}.bulb.on .f{stroke:#a95c00}
+.click{cursor:pointer}
+.shake{animation:shk .34s}
+@keyframes shk{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.toast{position:absolute;left:50%;top:12px;z-index:3;display:flex;align-items:center;gap:8px;width:max-content;max-width:92%;padding:8px 14px;border-radius:10px;background:var(--ink);color:#fff;font:700 15px/1.25 var(--font);opacity:0;transform:translate(-50%,-6px) scale(.97);transition:opacity .18s ease,transform .22s var(--ease-out);pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.ok{background:var(--green)}.toast.bad{background:var(--red)}
+.toast .ic{width:18px;height:18px}
+
+/* portada */
+#s-intro .content{left:330px;top:30px;justify-content:center}
+#s-intro h1{font:800 64px/1.0 var(--font);font-stretch:115%;letter-spacing:-.025em;max-width:860px;text-wrap:balance}
+#s-intro .lead{font-size:21px;max-width:44ch;margin:18px 0 34px}
+.unit{display:inline-flex;align-items:center;gap:10px;height:34px;padding:0 12px 0 6px;border-radius:9px;background:var(--panel);box-shadow:var(--sh);font:700 15px var(--font);align-self:flex-start;margin-bottom:22px}
+.unit i{width:22px;height:22px;border-radius:6px;background:var(--yellow);display:grid;place-items:center;font:800 13px var(--font);font-style:normal}
+#startBtn{align-self:flex-start;display:flex;align-items:center;gap:22px;font:800 24px/1.1 var(--font);font-stretch:108%;text-align:left;margin-left:14px}
+#startBtn .cap{width:88px;height:88px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ff7b70,var(--red) 62%);box-shadow:0 0 0 10px #2a2f36,0 0 0 13px #4b525a,0 9px 0 10px #15181c,0 24px 30px 6px rgba(0,0,0,.25);display:grid;place-items:center;color:#fff;transition:transform .12s var(--ease-out),box-shadow .12s var(--ease-out)}
+#startBtn:active .cap{transform:translateY(6px);box-shadow:0 0 0 10px #2a2f36,0 0 0 13px #4b525a,0 3px 0 10px #15181c,0 12px 20px 6px rgba(0,0,0,.25)}
+#startBtn .ic{width:34px;height:34px}
+#startBtn small{display:block;font:500 15px var(--font);color:var(--ink3);font-stretch:100%;margin-top:4px}
+#startBtn .cap{transition:transform .12s var(--ease-out),box-shadow .12s var(--ease-out),background-color .2s ease}
+#startBtn.wait{opacity:.92}
+#startBtn.ready .cap{animation:capPulse 1.4s var(--ease-io) infinite}
+@keyframes capPulse{50%{transform:scale(1.06)}}
+#next.ready{background:var(--ink);color:#fff}
+#next.ready svg{animation:nudge .7s var(--ease-io) 3}
+@keyframes nudge{50%{transform:translateX(5px)}}
+
+/* índice */
+.route{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:18px}
+.route::before{content:"";position:absolute;left:34px;right:calc(33.3% - 22px);top:30px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--yellow) 0 48%,var(--green) 52%);box-shadow:0 0 0 2px var(--ink)}
+.route::after{content:"";position:absolute;left:calc(66.6% + 12px);right:calc(33.3% - 22px);top:30px;height:8px;background:var(--red);box-shadow:0 0 0 2px var(--ink);display:none}
+.stop{position:relative;text-align:left;display:flex;flex-direction:column;gap:8px;padding:0 4px;transition:transform .2s var(--ease-out)}
+.stop .pin{width:68px;height:68px;border-radius:50%;background:var(--panel);box-shadow:0 0 0 4px var(--ink),var(--sh);display:grid;place-items:center;font:800 28px var(--font);margin-bottom:6px}
+.stop:nth-child(1) .pin{background:var(--yellow)}.stop:nth-child(2) .pin{background:var(--green);color:#fff}.stop:nth-child(3) .pin{background:var(--red);color:#fff}
+.stop h3{font:800 25px/1.1 var(--font);font-stretch:108%}
+.stop ul{margin:0;padding-left:20px;color:var(--ink2);font-size:18px;line-height:1.55}
+.stop .go{margin-top:6px;font:700 15px var(--font);display:inline-flex;align-items:center;gap:6px}
+@media (hover:hover) and (pointer:fine){.stop:hover{transform:translateY(-4px)}}
+.extra{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.extra button{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:var(--panel);box-shadow:var(--sh);text-align:left;font:800 18px var(--font);transition:transform .16s var(--ease-out)}
+.extra button:active{transform:scale(.98)}
+.extra small{display:block;font:400 15px var(--font);color:var(--ink2);margin-top:2px}
+.extra .dot{width:16px;height:16px;border-radius:50%;background:var(--blue);flex:none;box-shadow:0 0 0 3px var(--ink)}
+
+/* colores de pulsadores */
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.cbtn{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--panel);box-shadow:var(--sh);font:400 16px var(--font);text-align:left;transition:transform .16s var(--ease-out),box-shadow .2s ease}
+.cbtn i{width:34px;height:34px;border-radius:50%;flex:none;box-shadow:inset 0 -5px 0 rgba(0,0,0,.22),0 0 0 3px #2a2f36;transition:transform .1s var(--ease-out)}
+.cbtn:active i{transform:scale(.88)}
+.cbtn.lit{box-shadow:0 0 0 3px currentColor,var(--sh)}
+
+/* tipos */
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border-radius:14px;background:var(--panel);box-shadow:var(--sh);transition:transform .16s var(--ease-out)}
+.sw:active{transform:scale(.97)}
+.sw svg{height:64px}
+.sw b{font:700 16px var(--font)}
+
+/* polos */
+.decode{display:flex;gap:8px;font:800 50px/1 var(--font);font-stretch:115%;margin:2px 0}
+.decode span{padding:6px 12px;border-radius:12px}
+.decode .p{background:#e3ecfd;color:var(--blue)}.decode .t{background:#ddf3e6;color:var(--green)}
+
+/* medidor, motor, termómetro */
+.meter{height:16px;border-radius:8px;background:var(--well);box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden;position:relative}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,var(--green),var(--yellow) 60%,var(--red));transition:width .3s var(--ease-out)}
+.meter .lim{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--ink)}
+.smoke{position:absolute;width:26px;height:26px;border-radius:50%;background:rgba(80,84,88,.32);filter:blur(5px);animation:smk 1.4s ease-out infinite;pointer-events:none}
+@keyframes smk{from{transform:translateY(0) scale(.6);opacity:.9}to{transform:translateY(-70px) scale(2.2);opacity:0}}
+.rotor{transform-box:fill-box;transform-origin:center}
+.rotor.cw{animation:spin .6s linear infinite}.rotor.ccw{animation:spin .6s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.thermo{width:34px;height:220px;border-radius:17px;background:var(--well);box-shadow:inset 0 0 0 2px var(--line);position:relative}
+.thermo i{position:absolute;left:6px;right:6px;bottom:6px;border-radius:12px;background:linear-gradient(to top,var(--orange),var(--red));transition:height .25s linear}
+
+/* fusible térmico */
+#s-temperatura .panel>*{flex-shrink:0}
+.tmeter{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:92px;padding-left:4px}
+.tmeter .thermo{flex:1;height:auto;min-height:150px}
+.tmeter>b{white-space:nowrap;font:800 20px var(--font);font-variant-numeric:tabular-nums}
+.thermo .mk{position:absolute;left:-8px;right:-8px;height:0;border-top:3px solid var(--ink)}
+.thermo .mk b{position:absolute;left:calc(100% + 4px);top:-10px;font:700 12px var(--font);white-space:nowrap;padding:1px 5px;border-radius:5px;color:#fff}
+.thermo .mk.fuse{border-color:var(--red)}.thermo .mk.fuse b{background:var(--red)}
+.thermo .mk.set{border-color:var(--green);border-top-style:dashed}.thermo .mk.set b{background:var(--green)}
+.tbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tseg button{padding:0 4px;font-size:13.5px;white-space:nowrap}
+#temToast{top:auto;bottom:12px}
+#temDev button{height:36px;font-size:14px;padding:0 12px}
+.examples{display:flex;gap:6px;flex-wrap:wrap}
+.ex{height:34px;padding:0 12px;border-radius:9px;background:var(--well);box-shadow:inset 0 0 0 1.5px var(--line);font:700 14px var(--font)}
+.ex.hid{color:var(--ink3);background:transparent;box-shadow:inset 0 0 0 1.5px #b9beb6;border:0}
+
+/* polímetro */
+.comp{padding:10px;border-radius:14px;background:var(--panel);box-shadow:var(--sh);display:flex;flex-direction:column;align-items:center;gap:4px;min-width:124px;transition:transform .2s var(--ease-out),box-shadow .2s ease}
+.comp.sel{box-shadow:0 0 0 3px var(--ink),var(--sh);transform:translateY(-3px)}
+.comp.done-ok{box-shadow:0 0 0 3px var(--green),var(--sh)}.comp.done-bad{box-shadow:0 0 0 3px var(--red),var(--sh)}
+.comp b{font:700 15px var(--font)}.comp small{font:500 13px var(--font);color:var(--ink3)}
+.lcd{font:800 50px 'Courier New',monospace;fill:#1e2a10}
+.verdict{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.verdict button{height:52px;border-radius:12px;font:800 17px var(--font);background:var(--well);box-shadow:inset 0 0 0 2px var(--line);display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .16s var(--ease-out)}
+.verdict button:active{transform:scale(.97)}
+.verdict button:disabled{opacity:.4}
+#pmOk{color:var(--green)}#pmBad{color:var(--red)}
+
+/* minijuego */
+#gArena{flex:1;display:flex;flex-direction:column;padding:0;overflow:hidden}
+#gHud{display:flex;align-items:center;gap:22px;padding:10px 18px;font:600 16px var(--font);font-variant-numeric:tabular-nums;border-bottom:1.5px solid var(--line)}
+#gHud b{font-weight:800}
+#gLives{display:flex;gap:4px}
+#gLives svg{width:22px;height:22px}
+#gCombo{color:var(--orange);font-weight:800}
+#gRoom{position:relative;flex:1;background:linear-gradient(#f7f8f5 0 76%,#e9ebe6 76%)}
+#gDevW{position:absolute;left:50%;top:46%;width:220px;height:190px;transform:translate(-50%,-50%)}
+#gDevW svg{width:100%;height:100%}
+#gDevW.saved{animation:saved .5s var(--ease-out)}
+@keyframes saved{35%{transform:translate(-50%,-50%) scale(1.08)}}
+#gDevW.boom{animation:boom .5s ease-out}
+@keyframes boom{20%{transform:translate(-52%,-50%) rotate(-4deg)}40%{transform:translate(-48%,-50%) rotate(4deg)}60%{transform:translate(-51%,-50%)}}
+#gBub{position:absolute;left:calc(50% + 120px);top:20px;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 12px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 3px var(--ink),var(--sh);font:800 22px/1.1 var(--font);font-stretch:106%;opacity:0;transform:scale(.94) translateY(6px);transform-origin:0 100%;transition:opacity .16s ease,transform .24s var(--ease-out)}
+#gBub.show{opacity:1;transform:none}
+#gBub svg{width:46px;height:46px}
+#gBub small{display:block;font:500 14px var(--font);color:var(--ink3);font-stretch:100%;margin-top:2px}
+#gTime{position:absolute;left:50%;bottom:16px;width:340px;margin-left:-170px;height:14px;border-radius:7px;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);overflow:hidden}
+#gTime i{display:block;height:100%;width:100%;border-radius:7px;background:var(--green);transform-origin:left;transition:background-color .2s ease}
+#gMsg{position:absolute;left:18px;top:16px;max-width:290px;padding:10px 14px;border-radius:12px;background:var(--panel);box-shadow:var(--sh);font:500 17px/1.35 var(--font);opacity:0;transform:translateY(-4px);transition:opacity .18s ease,transform .22s var(--ease-out)}
+#gMsg.show{opacity:1;transform:none}
+#gMsg b{font-weight:800}
+#gMsg svg{display:inline-block;width:24px;height:24px;vertical-align:-6px}
+#gOver{position:absolute;inset:0;z-index:4;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:rgba(248,249,246,.95);border-radius:14px;padding:20px}
+#gOver.show{display:flex}
+#gOver h3{font:800 34px/1.1 var(--font);font-stretch:110%}
+#gOver p{max-width:560px;color:var(--ink2)}
+#gBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.prot{position:relative;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--panel);box-shadow:var(--sh);text-align:left;transition:transform .14s var(--ease-out),box-shadow .2s ease}
+.prot:active{transform:scale(.97)}
+.prot kbd{position:absolute;top:8px;right:10px;width:24px;height:24px;border-radius:6px;background:var(--well);display:grid;place-items:center;font:700 13px var(--font);color:var(--ink2)}
+.prot .art{width:58px;height:40px;flex:none}
+.prot b{display:block;font:800 18px/1.1 var(--font)}
+.prot .sym{display:flex;gap:4px;margin-top:4px}
+.prot .sym svg{width:30px;height:30px}
+.prot.hint{box-shadow:0 0 0 4px var(--orange),var(--sh);animation:hint .7s var(--ease-io) infinite alternate}
+@keyframes hint{to{transform:translateY(-5px)}}
+.prot.wrong{box-shadow:0 0 0 4px var(--red),var(--sh);animation:shk .3s}
+.flyP{position:absolute;z-index:30;width:58px;height:40px;pointer-events:none;transition:transform .34s var(--ease-io),opacity .18s ease .26s}
+
+/* quiz */
+.qbar{display:flex;gap:5px;margin:4px 0 10px}
+.qbar i{flex:1;height:8px;border-radius:4px;background:#dfe2db}
+.qbar i.ok{background:var(--green)}.qbar i.bad{background:var(--red)}.qbar i.cur{background:var(--ink)}
+.qmeta{display:flex;gap:16px;align-items:center;font:700 15px var(--font);color:var(--ink3);font-variant-numeric:tabular-nums}
+.qmeta .st{color:var(--orange)}.qmeta .pp{color:var(--ink);margin-left:auto}
+.qtime{height:6px;border-radius:3px;background:#dfe2db;overflow:hidden;margin:8px 0 0}
+.qtime i{display:block;height:100%;width:100%;background:var(--green);transform-origin:left}
+.qtime i.low{background:var(--red)}
+.q{font:800 28px/1.2 var(--font);font-stretch:106%;letter-spacing:-.01em;margin:14px 0 16px;text-wrap:balance}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px 16px;border-radius:14px;background:var(--panel);box-shadow:var(--sh);font:600 18px/1.3 var(--font);transition:transform .16s var(--ease-out),box-shadow .2s ease,background-color .2s ease}
+.opt:active:not(:disabled){transform:scale(.98)}
+.opt .l{flex:none;width:30px;height:30px;border-radius:8px;background:var(--well);display:grid;place-items:center;font:800 15px var(--font)}
+.opt.ok{box-shadow:0 0 0 3px var(--green),var(--sh);background:#eefaf3}.opt.ok .l{background:var(--green);color:#fff}
+.opt.bad{box-shadow:0 0 0 3px var(--red),var(--sh);background:#fdeeed}.opt.bad .l{background:var(--red);color:#fff}
+@media (hover:hover) and (pointer:fine){.opt:hover:not(:disabled){box-shadow:0 0 0 2px var(--ink3),var(--sh)}}
+.expl{margin-top:14px;padding:12px 16px;border-radius:12px;background:#eefaf3;font:400 17px/1.4 var(--font);display:none}
+.expl.bad{background:#fdeeed}.expl.show{display:block}
+.score{font:800 96px/1 var(--font);font-stretch:115%;letter-spacing:-.03em}
+
+/* final */
+.map{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.map ul{margin:6px 0 0;padding-left:20px;color:var(--ink2);font-size:17px;line-height:1.5}
+.map b{color:var(--ink)}
+.achs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ach{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:11px;background:var(--panel);box-shadow:var(--sh);font:700 13px/1.15 var(--font)}
+.ach small{display:block;font:400 12px/1.2 var(--font);color:var(--ink3)}
+.ach .md{width:26px;height:26px;flex:none}
+.ach.lock{background:transparent;box-shadow:inset 0 0 0 1.5px #cfd3cc;color:var(--ink3)}
+.rank{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border-radius:9px;background:var(--ink);color:#fff;font:700 15px var(--font)}
+
+/* panel de logros y aviso */
+#achPanel{position:absolute;top:62px;right:16px;z-index:12;width:600px;padding:16px;border-radius:16px;background:var(--panel);box-shadow:0 0 0 1px var(--line),0 24px 48px -20px rgba(0,0,0,.4);opacity:0;transform:scale(.97) translateY(-4px);transform-origin:top right;transition:opacity .16s ease,transform .2s var(--ease-out);pointer-events:none}
+#achPanel.show{opacity:1;transform:none;pointer-events:auto}
+#achPanel h3{font:800 18px var(--font);margin-bottom:10px}
+#achPanel .achs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#achToast{position:absolute;right:16px;top:66px;z-index:31;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 12px;border-radius:14px;background:var(--ink);color:#fff;box-shadow:0 18px 30px -16px rgba(0,0,0,.55);transform:translateX(calc(100% + 30px));transition:transform .4s ease;pointer-events:none}
+#achToast.show{transform:none}
+#achToast .md{width:36px;height:36px}
+#achToast small{display:block;font:600 12px var(--font);color:#c9ced3}
+#achToast b{font:800 17px var(--font)}
+
+/* efectos */
+.pt{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:30;animation:ptf .6s var(--ease-out) forwards}
+@keyframes ptf{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.plus{position:absolute;z-index:30;padding:4px 10px;border-radius:8px;background:var(--ink);color:#fff;font:800 17px var(--font);pointer-events:none;transform:translate(-50%,-50%);animation:plus .9s var(--ease-out) forwards;font-variant-numeric:tabular-nums;white-space:nowrap}
+@keyframes plus{70%{opacity:1}to{translate:0 -46px;opacity:0}}
+#flashL{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:25}
+#flashL.go{animation:flA .5s ease-out}
+@keyframes flA{0%{opacity:.9}100%{opacity:0}}
+#flashL.dark{background:#0b0d10}
+#flashL.dark.go{animation:blk .9s linear}
+@keyframes blk{0%,30%,50%{opacity:.93}20%,40%{opacity:.3}100%{opacity:0}}
+#confetti{position:absolute;inset:0;pointer-events:none;z-index:20}
+#rotate{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--board);text-align:center;padding:30px;font:700 20px var(--font)}
+@media (orientation:portrait) and (max-width:820px){#rotate.need{display:flex}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .w.on{stroke-dasharray:none}
+}
+</style>
+</head>
+<body class="intro">
+<div id="stage">
+
+  <!-- 0 · PORTADA -->
+  <section class="slide on" id="s-intro" data-audio="v00" data-pose="wave" data-sec="ink">
+    <div class="content">
+      <span class="unit"><i>4</i>Unidad 4 · Electrónica</span>
+      <h1>Elementos de conmutación y protecciones</h1>
+      <p class="lead">Pulsadores, interruptores, conmutadores, fusibles, fusibles térmicos y varistores. Cada idea es un circuito que podéis tocar.</p>
+      <button id="startBtn"><span class="cap"><svg class="ic fill" viewBox="0 0 24 24" id="startIc"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span><span id="startTx">Pulsa para empezar</span><small id="startSub">o usa la flecha derecha del teclado</small></span></button>
+    </div>
+  </section>
+
+  <!-- 1 · ÍNDICE -->
+  <section class="slide" id="s-indice" data-audio="v01" data-pose="explica" data-sec="ink">
+    <div class="content">
+      <h2>El recorrido de hoy</h2>
+      <p class="lead">Tres paradas, cada una con sus simuladores. Toca una para ir directo.</p>
+      <div class="route">
+        <button class="stop" data-go="s-pulsadores"><span class="pin">1</span><h3>Conmutación</h3><ul><li>Pulsador o interruptor</li><li>Polos y vías</li><li>Corriente de corte</li></ul><span class="go">Ir a la parada <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+        <button class="stop" data-go="s-circuitos"><span class="pin">2</span><h3>Circuitos</h3><ul><li>Punto de luz y SP3T</li><li>Lámpara conmutada</li><li>Motores e inversión</li></ul><span class="go">Ir a la parada <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+        <button class="stop" data-go="s-sobrecorriente"><span class="pin">3</span><h3>Protecciones</h3><ul><li>Fusible</li><li>Fusible térmico</li><li>Varistor y polímetro</li></ul><span class="go">Ir a la parada <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+      </div>
+      <div class="extra">
+        <button data-go="s-juego"><span class="dot"></span><span>Minijuego: Salva el aparato<small>Elige la protección correcta antes de que explote</small></span></button>
+        <button data-go="s-quiz"><span class="dot"></span><span>Test final<small>Las 12 preguntas de la unidad, contrarreloj</small></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · PULSADOR VS INTERRUPTOR -->
+  <section class="slide" id="s-pulsadores" data-audio="v02" data-pose="explica" data-sec="con">
+    <div class="content">
+      <h2>Pulsador o interruptor</h2>
+      <p class="lead">El <b>pulsador</b> es momentáneo: un muelle lo devuelve a reposo. El <b>interruptor</b> es permanente: se queda donde lo dejas.</p>
+      <div class="row">
+        <div class="panel" style="flex:1">
+          <h3>Pulsador <span class="tag">momentáneo</span></h3>
+          <span class="try">Mantén pulsado el botón rojo</span>
+          <svg viewBox="0 0 420 260" width="100%" height="205" id="pulsSvg"></svg>
+        </div>
+        <div class="panel" style="flex:1">
+          <h3>Interruptor <span class="tag">permanente</span></h3>
+          <span class="try">Toca la palanca</span>
+          <svg viewBox="0 0 420 260" width="100%" height="205" id="intSvg"></svg>
+        </div>
+      </div>
+      <div class="chips" id="chips">
+        <button class="cbtn" style="color:var(--red)"><i style="background:var(--red)"></i><span style="color:var(--ink)"><b>Rojo</b> · parada o emergencia</span></button>
+        <button class="cbtn" style="color:var(--green)"><i style="background:var(--green)"></i><span style="color:var(--ink)"><b>Verde</b> · marcha o conexión</span></button>
+        <button class="cbtn" style="color:#c99c00"><i style="background:var(--yellow)"></i><span style="color:var(--ink)"><b>Amarillo</b> · retroceso</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · TIPOS -->
+  <section class="slide" id="s-tipos" data-audio="v03" data-pose="explica" data-sec="con">
+    <div class="content">
+      <h2>¿Dónde y cómo se montan?</h2>
+      <p class="lead">Pulsadores de <b>chasis</b> (en la carcasa), <b>para placa</b> (soldados al circuito impreso) y <b>finales de carrera</b>, que los acciona el propio aparato.</p>
+      <div class="panel" style="display:flex;gap:24px;align-items:center;margin-bottom:14px">
+        <svg viewBox="0 0 300 120" width="350" height="140" id="microSvg"></svg>
+        <div><h3>Final de carrera</h3><p>La puerta del microondas pisa un final de carrera. Si la puerta está abierta, no hay circuito y no calienta.</p><span class="try" style="margin-top:10px">Abre y cierra la puerta</span></div>
+      </div>
+      <p class="lead" style="margin:0 0 10px">Y los interruptores pueden ser… <b>tócalos</b>:</p>
+      <div class="grid4" id="swTypes"></div>
+    </div>
+  </section>
+
+  <!-- 4 · POLOS Y VÍAS -->
+  <section class="slide" id="s-polos" data-audio="v04" data-pose="explica" data-sec="con">
+    <div class="content">
+      <h2>Polos (P) y vías (T)</h2>
+      <p class="lead"><b>Polos</b>: circuitos que conmuta a la vez. <b>Vías</b>: caminos que puede tomar cada polo. Los polos van antes de la P y las vías antes de la T.</p>
+      <div class="row">
+        <div style="width:300px;display:flex;flex-direction:column;gap:12px">
+          <div class="seg" id="cfgBtns" style="margin:0"></div>
+          <div class="decode" id="decode"></div>
+          <div class="panel"><p id="cfgTxt"></p></div>
+        </div>
+        <div class="panel" style="flex:1;display:flex;flex-direction:column">
+          <span class="try">Toca el contacto para conmutarlo</span>
+          <svg viewBox="0 0 560 330" width="100%" style="flex:1" id="polSvg"></svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · CARACTERÍSTICAS -->
+  <section class="slide" id="s-caract" data-audio="v05" data-pose="explica" data-sec="con">
+    <div class="content">
+      <h2>Tensión de trabajo y corriente de corte</h2>
+      <p class="lead"><b>Tensión de trabajo</b>: la máxima con la que puede trabajar, en voltios. <b>Corriente de corte</b>: la máxima que aguantan sus contactos sin destruirse, en amperios.</p>
+      <div class="row">
+        <div class="panel" style="flex:1.4" id="carCard">
+          <div class="toast" id="carToast"></div>
+          <svg viewBox="0 0 560 240" width="100%" height="250" id="carSvg"></svg>
+        </div>
+        <div class="panel" style="flex:1;display:flex;flex-direction:column;gap:12px">
+          <h3>Interruptor de 230 V · 6 A</h3>
+          <p>Cada lámpara consume <b>1,5 A</b>. Añádelas en paralelo:</p>
+          <div style="display:flex;gap:8px"><button class="btn" id="carMinus">Quitar</button><button class="btn main" id="carPlus" style="flex:1">Añadir lámpara</button></div>
+          <div class="meter"><i id="carFill"></i><span class="lim" style="left:66.6%"></span></div>
+          <div style="display:flex;justify-content:space-between;font:700 16px var(--font);font-variant-numeric:tabular-nums"><span id="carI">Corriente: 1,5 A</span><span style="color:var(--ink3)">límite 6 A</span></div>
+          <button class="btn" id="carReset" style="display:none">Cambiar el interruptor quemado</button>
+          <p style="margin-top:auto;font-size:15px">En corriente continua se usan conmutadores de hasta dos polos: el positivo y el negativo.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 · CIRCUITOS BÁSICOS -->
+  <section class="slide" id="s-circuitos" data-audio="v06" data-pose="explica" data-sec="cir">
+    <div class="content">
+      <h2>Punto de luz, alternativo y tres circuitos</h2>
+      <div class="seg" id="cirTabs" style="margin-top:14px">
+        <button class="on" data-t="1">Punto de luz · SPST</button>
+        <button data-t="2">Encendido alternativo · SPDT</button>
+        <button data-t="3">Tres circuitos · SP3T</button>
+      </div>
+      <div class="row">
+        <div class="panel" style="flex:1;display:flex;flex-direction:column">
+          <span class="try">Toca el conmutador o gira el mando</span>
+          <svg viewBox="0 0 560 300" width="100%" style="flex:1" id="cirSvg"></svg>
+        </div>
+        <div class="panel" style="width:240px;display:flex;flex-direction:column;align-items:center;gap:12px">
+          <h3>Mando</h3>
+          <svg viewBox="0 0 160 160" width="160" height="160" id="knob" class="click" role="button" aria-label="Girar el mando"></svg>
+          <p id="cirTxt" style="text-align:center"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 · LÁMPARA CONMUTADA -->
+  <section class="slide" id="s-conmutada" data-audio="v07" data-pose="explica" data-sec="cir">
+    <div class="content">
+      <h2>Lámpara conmutada</h2>
+      <p class="lead">Dos conmutadores <b>SPDT</b>: la misma lámpara se enciende y se apaga <b>desde dos puntos</b>, como la luz del pasillo.</p>
+      <div class="panel" style="flex:1;display:flex;flex-direction:column">
+        <span class="try">Pulsa el conmutador de la entrada o el del dormitorio</span>
+        <svg viewBox="0 0 860 310" width="100%" style="flex:1" id="conSvg"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · MOTORES -->
+  <section class="slide" id="s-motores" data-audio="v08" data-pose="explica" data-sec="cir">
+    <div class="content">
+      <h2>Circuitos con motores</h2>
+      <div class="seg" id="motTabs" style="margin-top:14px">
+        <button class="on" data-m="0">Motor con pulsador</button>
+        <button data-m="1">Con final de carrera</button>
+        <button data-m="2">Inversión con DPDT</button>
+      </div>
+      <div class="row">
+        <div class="panel" style="flex:1;display:flex;flex-direction:column">
+          <div class="toast" id="motToast"></div>
+          <svg viewBox="0 0 620 290" width="100%" style="flex:1" id="motSvg"></svg>
+        </div>
+        <div class="panel" style="width:260px;display:flex;flex-direction:column;gap:12px">
+          <h3 id="motTitle"></h3>
+          <p id="motTxt"></p>
+          <button class="btn main" id="motPush" style="height:58px;font-size:18px;margin-top:auto">Mantén pulsado</button>
+          <button class="btn" id="motAux"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 · SOBRECORRIENTE -->
+  <section class="slide" id="s-sobrecorriente" data-audio="v09" data-pose="explica" data-sec="pro">
+    <div class="content">
+      <h2>El fusible</h2>
+      <p class="lead"><b>Sobrecarga</b>: más corriente de la normal durante un tiempo. <b>Cortocircuito</b>: dos conductores a distinto potencial se tocan.</p>
+      <div class="row">
+        <div class="panel" style="flex:1.3">
+          <div class="toast" id="fusToast"></div>
+          <svg viewBox="0 0 560 230" width="100%" height="250" id="fusSvg"></svg>
+        </div>
+        <div class="panel" style="flex:1;display:flex;flex-direction:column;gap:10px">
+          <h3>Fusible de 2 A</h3>
+          <label for="fusRange" style="font:500 16px var(--font);color:var(--ink2)">Corriente del circuito: <b id="fusIv" style="color:var(--ink);font-variant-numeric:tabular-nums">0,5 A</b></label>
+          <input type="range" min="0" max="40" value="5" id="fusRange" style="width:100%;accent-color:var(--ink);height:28px">
+          <button class="btn danger" id="fusShort">Provocar un cortocircuito</button>
+          <div id="fusRepl" style="display:none">
+            <p style="margin-bottom:8px"><b>¡Se ha fundido!</b> Elige el recambio:</p>
+            <div style="display:flex;gap:6px" id="fusOpts"></div>
+          </div>
+          <p style="margin-top:auto;font-size:15px">El <b>calibre</b> (A o mA) va impreso en el cartucho. Los hay de cristal y cerámicos, y van <b>en serie</b> con la alimentación.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 · TEMPERATURA -->
+  <section class="slide" id="s-temperatura" data-audio="v10" data-pose="explica" data-sec="pro">
+    <div class="content">
+      <h2>Fusible térmico</h2>
+      <p class="lead">Va soldado <b>en serie</b> y corta cuando se supera su temperatura. No sustituye al fusible de sobrecorriente: los dos se suman.</p>
+      <div class="row">
+        <div class="panel" id="temCard" style="flex:1.45;display:flex;flex-direction:column;gap:10px">
+          <div class="toast" id="temToast"></div>
+          <div class="seg" id="temDev" style="margin:0" aria-label="Elige el aparato"></div>
+          <div style="flex:1;display:flex;gap:14px;align-items:stretch;min-height:0">
+            <div class="tmeter">
+              <div class="thermo"><i id="temFill"></i><span class="mk fuse" id="temMkF"><b id="temMkFt"></b></span><span class="mk set" id="temMkS"><b id="temMkSt"></b></span></div>
+              <b id="temVal">20 °C</b>
+            </div>
+            <svg viewBox="0 0 380 250" width="100%" style="flex:1;min-height:0" id="temSvg"></svg>
+          </div>
+        </div>
+        <div class="panel" style="flex:1;display:flex;flex-direction:column;gap:12px">
+          <h3 id="temTitle">Plancha</h3>
+          <div class="tbtns"><button class="btn main" id="temOn">Encender</button><button class="btn danger" id="temBreak">Averiar termostato</button></div>
+          <p style="font-size:15px;margin:0"><b>Tipo de fusible térmico</b></p>
+          <div class="seg tseg" id="temType" style="margin:0">
+            <button class="on" data-k="uso">Un solo uso</button><button data-k="auto">Rearme auto</button><button data-k="man">Rearme manual</button>
+          </div>
+          <p id="temKind" style="font-size:15px;margin:0;min-height:42px"></p>
+          <button class="btn main" id="temReset" style="visibility:hidden">Rearmar</button>
+          <p id="temData" style="font-size:15px;margin-top:auto"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 · SOBRETENSIÓN -->
+  <section class="slide" id="s-sobretension" data-audio="v11" data-pose="explica" data-sec="pro">
+    <div class="content">
+      <h2>El varistor (VCR)</h2>
+      <p class="lead">Resistencia que <b>depende de la tensión</b>, en <b>paralelo</b> con la alimentación. Si la tensión supera su umbral, se cortocircuita y el fusible corta.</p>
+      <div class="row">
+        <div class="panel" style="flex:1.4">
+          <div class="toast" id="varToast"></div>
+          <svg viewBox="0 0 600 250" width="100%" height="260" id="varSvg"></svg>
+        </div>
+        <div class="panel" style="flex:1;display:flex;flex-direction:column;gap:10px">
+          <h3>Laboratorio de picos</h3>
+          <button class="btn main" id="varSpike" style="height:54px;font-size:17px">Lanzar pico de tensión</button>
+          <button class="btn" id="varToggle">Quitar el varistor</button>
+          <button class="btn" id="varReset">Reparar y reiniciar</button>
+          <svg viewBox="0 0 240 70" width="100%" height="70" id="varWave"></svg>
+          <p style="font-size:15px;margin-top:auto">Si se dispara, se cambia por otro <b>idéntico</b>. Es raro que el varistor sea el culpable de una avería.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 12 · POLÍMETRO -->
+  <section class="slide" id="s-polimetro" data-audio="v12" data-pose="piensa" data-sec="pro">
+    <div class="content">
+      <h2>¿Bien o estropeado?</h2>
+      <p class="lead">Polímetro en <b>continuidad</b>. Fusible que pita: <b style="color:var(--green)">bien</b>. Varistor que pita: <b style="color:var(--red)">estropeado</b>.</p>
+      <div class="row">
+        <div class="panel" style="width:250px;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 220 300" width="196" height="266" id="pmSvg"></svg></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;gap:10px;flex-wrap:wrap" id="pmComps"></div>
+          <div class="panel" style="flex:1;display:flex;flex-direction:column;gap:12px">
+            <div class="toast" id="pmToast"></div>
+            <p id="pmTxt" style="font-size:18px">Elige un componente para colocar las puntas.</p>
+            <div class="verdict"><button id="pmOk" disabled>Está bien</button><button id="pmBad" disabled>Está estropeado</button></div>
+            <p id="pmScore" style="margin-top:auto;font:700 16px var(--font);color:var(--ink)"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 13 · MINIJUEGO -->
+  <section class="slide" id="s-juego" data-audio="v13" data-pose="explica" data-sec="play">
+    <div class="content">
+      <h2>Salva el aparato</h2>
+      <p class="lead" style="margin-bottom:10px">Cuando un aparato tenga un problema, pulsa la protección con <b>el mismo dibujo</b>. También vale con las teclas 1, 2 y 3.</p>
+      <div class="panel" id="gArena">
+        <div id="gHud"><span id="gLives"></span><span>Puntos <b id="gScore">0</b></span><span>Nivel <b id="gLvl">1</b></span><span id="gCombo"></span><span style="margin-left:auto;color:var(--ink3)">Récord <b id="gBest" style="color:var(--ink)">0</b></span></div>
+        <div id="gRoom">
+          <div id="gMsg"></div>
+          <div id="gDevW"></div>
+          <div id="gBub"></div>
+          <div id="gTime"><i></i></div>
+        </div>
+        <div id="gOver" class="show"></div>
+      </div>
+      <div id="gBtns"></div>
+    </div>
+  </section>
+
+  <!-- 14 · QUIZ -->
+  <section class="slide" id="s-quiz" data-audio="v14" data-pose="piensa" data-sec="play">
+    <div class="content">
+      <div class="qbar" id="qbar"></div>
+      <div id="qWrap" style="flex:1;display:flex;flex-direction:column"></div>
+    </div>
+  </section>
+
+  <!-- 15 · FINAL -->
+  <section class="slide" id="s-final" data-audio="v15" data-pose="celebra" data-sec="ink">
+    <div class="content">
+      <h2>¡Lo has petado!</h2>
+      <p class="lead" id="finScore" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"></p>
+      <div class="map">
+        <div class="panel"><h3>Conmutación</h3><ul><li><b>Accionamiento:</b> pulsador, interruptor, conmutador</li><li><b>Polos y vías:</b> SPST, SPDT, DPST, DPDT…</li><li><b>Circuitos:</b> punto de luz, conmutada, motores</li></ul></div>
+        <div class="panel"><h3>Protección</h3><ul><li><b>Sobrecorriente:</b> fusible, en serie</li><li><b>Exceso de temperatura:</b> fusible térmico</li><li><b>Sobretensión:</b> varistor, en paralelo</li></ul></div>
+      </div>
+      <div class="achs" id="finAch" style="margin-top:14px"></div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="btn main" id="again">Ver otra vez</button>
+        <button class="btn" data-go="s-quiz">Repetir el test</button>
+        <button class="btn" data-go="s-juego">Volver al minijuego</button>
+      </div>
+    </div>
+  </section>
+
+  <canvas id="confetti" width="1280" height="720"></canvas>
+
+  <div id="presenter"><div id="shadow"></div><div id="chispa" class="ch wave" role="img" aria-label="Chispa, el presentador"></div><div id="quip"></div></div>
+
+  <header class="rail" id="top">
+    <span class="sign">+</span>
+    <div class="brand" aria-live="polite"><span id="brandT">Conmutación y protecciones</span><small id="brandS">Unidad 4 · con Chispa</small></div>
+    <nav id="track" aria-label="Diapositivas"></nav>
+    <div id="hud">
+      <button class="chip" id="hudPts" title="Puntos"><svg class="ic fill" viewBox="0 0 24 24" style="color:var(--orange)"><path d="M13.5 2 4 14h7l-1.5 8L20 10h-7z"/></svg><span id="pts">0</span></button>
+      <button class="chip" id="hudAch" title="Ver logros"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg><span><span id="achN">0</span>/<span id="achT">0</span></span></button>
+    </div>
+  </header>
+
+  <footer class="rail" id="bot">
+    <span class="sign">−</span>
+    <button class="ctl" id="prev" aria-label="Anterior"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="play" aria-label="Reproducir o pausar la voz"><svg class="ic fill" viewBox="0 0 24 24" id="playIc"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
+    <button class="ctl" id="next" aria-label="Siguiente"><span id="nextTx">Siguiente</span><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div id="caption" aria-live="polite"></div>
+    <button class="ctl" id="cc" title="Subtítulos" aria-pressed="true">CC</button>
+    <button class="ctl" id="speed" title="Velocidad de la voz" style="min-width:58px">1×</button>
+    <button class="ctl" id="mute" title="Efectos de sonido" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" id="muteIc"></svg></button>
+    <button class="ctl" id="music" title="Música de fondo" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" id="musicIc"></svg></button>
+    <button class="ctl" id="fs" title="Pantalla completa"><svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <span id="counter"></span>
+  </footer>
+
+  <div id="achPanel" role="dialog" aria-label="Logros"><h3>Logros</h3><div class="achs" id="achList"></div></div>
+  <div id="achToast"><svg class="md" viewBox="0 0 36 36" id="achToastMd"></svg><span><small>Logro desbloqueado · +50</small><b></b></span></div>
+  <div id="flashL"></div>
+</div>
+<div id="rotate">Gira el móvil para ver mejor la presentación<button class="btn main" onclick="this.parentNode.classList.remove('need')">Continuar igualmente</button></div>
+
+<script src="guion.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
